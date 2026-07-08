@@ -1,0 +1,304 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 50%, #fffcf2 0%, #f7d794 100%);
+  position: relative;
+  font-family: var(--font-cartoon);
+}
+
+.backBtn {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  background: white;
+  border: 4px solid var(--border-comic);
+  color: var(--border-comic);
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--comic-shadow);
+  transition: all 0.1s ease;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.backBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: var(--comic-shadow-hover);
+}
+
+.backBtn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+.gameWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 900px;
+  z-index: 10;
+}
+
+.titleArea {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.gameTitle {
+  font-family: var(--font-cartoon);
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #fff;
+  -webkit-text-stroke: 2.2px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+  margin-bottom: 5px;
+  letter-spacing: 0.5px;
+}
+
+.gameSubtitle {
+  font-size: 0.95rem;
+  color: var(--border-comic);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.dashboard {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 800px;
+  padding: 15px 25px;
+  background: white;
+  border: 4px solid var(--border-comic);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  align-items: center;
+  box-shadow: 4px -4px 0px rgba(20,23,29,0.05);
+}
+
+.playerState {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.playerOneState {
+  align-items: flex-start;
+}
+.playerTwoState {
+  align-items: flex-end;
+}
+
+.playerName {
+  font-size: 1.15rem;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallsIndicator {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.wallBattery {
+  width: 14px;
+  height: 20px;
+  border-radius: 4px;
+  border: 2.5px solid var(--border-comic);
+  transition: background-color 0.2s ease;
+}
+
+.p1BatteryActive {
+  background-color: var(--robot-red);
+  box-shadow: 2px 2px 0px var(--border-comic);
+}
+
+.p2BatteryActive {
+  background-color: var(--robot-blue);
+  box-shadow: 2px 2px 0px var(--border-comic);
+}
+
+.batteryEmpty {
+  background-color: #f1f2f6;
+}
+
+.turnIndicator {
+  flex: 1;
+  text-align: center;
+  background: #f1f2f6;
+  border: 3.5px solid var(--border-comic);
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 var(--border-comic);
+}
+
+.turnP1 {
+  color: var(--robot-red);
+}
+
+.turnP2 {
+  color: var(--robot-blue);
+}
+
+.canvasContainer {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+  aspect-ratio: 4 / 3;
+  border: 4px solid var(--border-comic);
+  border-radius: 0 0 24px 24px;
+  box-shadow: var(--comic-shadow-large);
+  overflow: hidden;
+  background-color: var(--robot-crater);
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Practice Sandbox Overlay Screen */
+.overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  z-index: 100;
+  border-radius: 0 0 20px 20px;
+}
+
+.overlayTitle {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+  margin-bottom: 15px;
+}
+
+.instructions {
+  color: var(--border-comic);
+  font-weight: 600;
+  max-width: 600px;
+  margin-bottom: 25px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.startButton {
+  background: var(--comic-yellow);
+  color: var(--border-comic);
+  border: 4px solid var(--border-comic);
+  box-shadow: var(--comic-shadow);
+  font-size: 1.15rem;
+  font-weight: 800;
+  padding: 12px 28px;
+  cursor: pointer;
+  transition: all 0.1s ease;
+  border-radius: 12px;
+}
+
+.startButton:hover {
+  transform: translate(2px, 2px);
+  box-shadow: var(--comic-shadow-hover);
+}
+
+.startButton:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* Score submission screen */
+.scoreForm {
+  background: white;
+  border: 4px solid var(--border-comic);
+  padding: 35px;
+  border-radius: 24px;
+  width: 100%;
+  max-width: 460px;
+  text-align: center;
+  box-shadow: var(--comic-shadow-large);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.inputLabel {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--border-comic);
+}
+
+.inputName {
+  background: #f8f9fa;
+  border: 3.5px solid var(--border-comic);
+  padding: 12px;
+  border-radius: 12px;
+  color: var(--border-comic);
+  font-size: 1.15rem;
+  font-weight: bold;
+  outline: none;
+  font-family: var(--font-cartoon);
+}
+
+.inputName:focus {
+  background: #fff;
+  border-color: var(--robot-red);
+}
+
+.submitBtn {
+  background: var(--robot-blue);
+  color: white;
+  border: 4px solid var(--border-comic);
+  box-shadow: var(--comic-shadow);
+  padding: 14px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.1s;
+  margin-top: 10px;
+}
+
+.submitBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: var(--comic-shadow-hover);
+}
+
+.submitBtn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}

@@ -1,0 +1,309 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 20px;
+  position: relative;
+  overflow-y: auto;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 50px;
+  z-index: 10;
+}
+
+.title {
+  font-family: var(--font-pixel);
+  font-size: 3.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -1px;
+  margin-bottom: 12px;
+  background: linear-gradient(45deg, #2563eb 0%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(3px 3px 0 #14171d);
+  animation: titlePulse 2s ease-in-out infinite alternate;
+}
+
+.subtitle {
+  font-size: 1.3rem;
+  color: var(--border-comic);
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-family: var(--font-cartoon);
+}
+
+.cardContainer {
+  display: flex;
+  gap: 40px;
+  max-width: 1100px;
+  width: 100%;
+  justify-content: center;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.card {
+  flex: 1;
+  min-width: 320px;
+  max-width: 480px;
+  padding: 35px;
+  position: relative;
+  overflow: hidden;
+  border: 4px solid var(--border-comic);
+  border-radius: 24px;
+  box-shadow: 8px 8px 0px var(--border-comic);
+  transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  display: flex;
+  flex-direction: column;
+  height: 540px;
+  cursor: pointer;
+}
+
+.bouncebotCard {
+  background: #a0c4ff; /* Bright pastel blue */
+}
+
+.bouncebotCard:hover {
+  transform: translate(4px, 4px);
+  box-shadow: 4px 4px 0px var(--border-comic);
+  background: #b3d1ff;
+}
+
+.botgoCard {
+  background: #ffadad; /* Bright pastel pink */
+}
+
+.botgoCard:hover {
+  transform: translate(4px, 4px);
+  box-shadow: 4px 4px 0px var(--border-comic);
+  background: #ffc2c2;
+}
+
+.cardGlow {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(20, 23, 29, 0.04) 15%, transparent 15%);
+  background-size: 15px 15px;
+  opacity: 0.8;
+}
+
+.gameTag {
+  font-family: var(--font-pixel);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border-radius: 30px;
+  display: inline-block;
+  margin-bottom: 25px;
+  align-self: flex-start;
+  border: 3px solid var(--border-comic);
+  box-shadow: 2px 2px 0px var(--border-comic);
+}
+
+.bouncebotTag {
+  background: #ffd166;
+  color: var(--border-comic);
+}
+
+.botgoTag {
+  background: #06d6a0;
+  color: var(--border-comic);
+}
+
+.gameTitle {
+  font-size: 2.3rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+}
+
+.bouncebotTitle {
+  font-family: var(--font-pixel);
+  font-size: 1.8rem;
+}
+
+.botgoTitle {
+  font-family: var(--font-cartoon);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.gameDesc {
+  color: var(--border-comic);
+  font-weight: 600;
+  line-height: 1.6;
+  font-size: 1rem;
+  margin-bottom: 30px;
+  flex-grow: 1;
+}
+
+.visualPlaceholder {
+  height: 120px;
+  width: 100%;
+  border: 4px solid var(--border-comic);
+  border-radius: 16px;
+  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0px 4px 10px rgba(0,0,0,0.1);
+}
+
+.bouncebotVisual {
+  background: #fff;
+}
+
+.botgoVisual {
+  background: #fff;
+}
+
+.launchButton {
+  margin-top: auto;
+  width: 100%;
+  padding: 16px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  border-radius: 12px;
+  text-align: center;
+  border: 4px solid var(--border-comic);
+  box-shadow: 4px 4px 0 var(--border-comic);
+  transition: all 0.1s ease;
+  font-family: var(--font-cartoon);
+}
+
+.bouncebotBtn {
+  background: #ffd166;
+  color: var(--border-comic);
+}
+
+.bouncebotCard:hover .bouncebotBtn {
+  background: #ffe099;
+}
+
+.botgoBtn {
+  background: #06d6a0;
+  color: white;
+  -webkit-text-stroke: 1px var(--border-comic);
+}
+
+.botgoCard:hover .botgoBtn {
+  background: #24e5b3;
+}
+
+.footer {
+  margin-top: 60px;
+  z-index: 10;
+  display: flex;
+  gap: 30px;
+  align-items: center;
+}
+
+.leaderboardLink {
+  color: var(--border-comic);
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: bold;
+  font-family: var(--font-cartoon);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  background: white;
+  border: 4px solid var(--border-comic);
+  border-radius: 30px;
+  box-shadow: 4px 4px 0px var(--border-comic);
+  transition: all 0.1s ease;
+}
+
+.leaderboardLink:hover {
+  background: #ffe3e3;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px var(--border-comic);
+}
+
+/* Drone visual element inside hub */
+.droneGraphic {
+  width: 44px;
+  height: 44px;
+  background: #fff;
+  border-radius: 50%;
+  border: 3.5px solid var(--border-comic);
+  position: relative;
+  animation: float 2s ease-in-out infinite;
+}
+.droneGraphic::before, .droneGraphic::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 4px;
+  background: #3b82f6;
+  border: 2px solid var(--border-comic);
+  border-radius: 2px;
+  animation: spin 0.2s linear infinite;
+}
+.droneGraphic::before { left: -8px; }
+.droneGraphic::after { right: -8px; }
+
+/* Rover visual element inside hub */
+.roverGraphic {
+  width: 60px;
+  height: 40px;
+  position: relative;
+  animation: bounceMini 1s ease-in-out infinite alternate;
+}
+
+@keyframes bounceMini {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-4px); }
+}
+
+.roverBody {
+  width: 48px;
+  height: 22px;
+  background: var(--robot-red);
+  border-radius: 8px 12px 8px 8px;
+  border: 3.5px solid var(--border-comic);
+}
+.roverMast {
+  position: absolute;
+  top: -12px;
+  left: 32px;
+  width: 4px;
+  height: 14px;
+  background: var(--border-comic);
+}
+.roverCamera {
+  position: absolute;
+  top: -16px;
+  left: 27px;
+  width: 14px;
+  height: 10px;
+  background: var(--robot-neon-yellow);
+  border: 3.5px solid var(--border-comic);
+  border-radius: 4px;
+}
+.roverWheels {
+  display: flex;
+  gap: 4px;
+  margin-top: 1px;
+  margin-left: 2px;
+}
+.roverWheel {
+  width: 12px;
+  height: 12px;
+  background: #374151;
+  border: 3px solid var(--border-comic);
+  border-radius: 50%;
+}

@@ -1,0 +1,24 @@
+{
+  "bouncebot": [
+    {
+      "name": "NASIF & HAMIM",
+      "time": 30.74,
+      "deaths": 0,
+      "timestamp": "2026-07-08T11:24:20.587Z"
+    }
+  ],
+  "botgo": [
+    {
+      "winnerName": "SSA",
+      "loserName": "DDA",
+      "turns": 14,
+      "timestamp": "2026-07-08T11:32:51.885Z"
+    },
+    {
+      "winnerName": "YUJBMH",
+      "loserName": "KUBMN",
+      "turns": 14,
+      "timestamp": "2026-07-08T12:12:50.328Z"
+    }
+  ]
+}
