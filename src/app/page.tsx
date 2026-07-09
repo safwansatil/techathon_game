@@ -137,6 +137,18 @@ export default function Home() {
     SoundFX.playSelect();
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        slide('left');
+      } else if (e.key === 'ArrowRight') {
+        slide('right');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeIndex]);
+
   const getCardClassName = (idx: number) => {
     let classes = `${styles.card}`;
     if (idx === activeIndex) {
@@ -189,8 +201,25 @@ export default function Home() {
               key={game.id}
               href={game.href} 
               className={`${getCardClassName(idx)} ${game.themeClass}`}
+              style={{ cursor: idx === activeIndex ? 'pointer' : 'default' }}
               onMouseEnter={() => SoundFX.playHover()}
-              onClick={() => SoundFX.playSelect()}
+              onClick={(e) => {
+                if (idx !== activeIndex) {
+                  e.preventDefault();
+                  const el = carouselRef.current;
+                  if (el) {
+                    const child = el.children[idx] as HTMLElement;
+                    const containerCenter = el.clientWidth / 2;
+                    el.scrollTo({
+                      left: child.offsetLeft + child.clientWidth / 2 - containerCenter,
+                      behavior: 'smooth'
+                    });
+                    SoundFX.playSelect();
+                  }
+                } else {
+                  SoundFX.playSelect();
+                }
+              }}
             >
               <div className={styles.cardGlow} />
               <div className={styles.diagonalStripeAccent} />

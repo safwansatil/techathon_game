@@ -1752,6 +1752,7 @@ export default function WallBotGame() {
         }
       }
 
+      ctx.restore(); // Restore global context saved before screen shake
       animationFrameId = requestAnimationFrame(render);
     };
 

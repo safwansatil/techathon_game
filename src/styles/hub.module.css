@@ -115,11 +115,11 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none; /* Firefox */
-  padding: 30px 40px;
+  padding: 80px 40px;
   scroll-behavior: smooth;
   width: 100%;
   align-items: center;
-  height: 570px;
+  height: 700px;
 }
 
 .carouselContainer::-webkit-scrollbar {
@@ -393,7 +393,7 @@
   display: flex;
   gap: 12px;
   justify-content: center;
-  margin-top: -5px;
+  margin-top: -120px;
   z-index: 10;
 }
 
