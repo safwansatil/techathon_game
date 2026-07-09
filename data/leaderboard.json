@@ -17,6 +17,18 @@
       "time": 23.4,
       "deaths": 0,
       "timestamp": "2026-07-09T10:39:24.145Z"
+    },
+    {
+      "name": "G & H",
+      "time": 45.16,
+      "deaths": 4,
+      "timestamp": "2026-07-09T15:13:17.348Z"
+    },
+    {
+      "name": "F & F",
+      "time": 25.99,
+      "deaths": 1,
+      "timestamp": "2026-07-09T15:25:41.602Z"
     }
   ],
   "wallbot": [
@@ -43,14 +55,30 @@
       "loserName": "SIR RUSTY",
       "turns": 22,
       "timestamp": "2026-07-09T13:59:30.665Z"
-    }
-  ],
-  "mars": [
+    },
     {
-      "winnerName": "ASFDA & ASFDASF",
-      "loserName": "ASFDSAF & ASFDASDSDF",
-      "score": 21,
-      "timestamp": "2026-07-09T09:41:27.350Z"
+      "winnerName": "SIR RUSTY",
+      "loserName": "LADY SPARK",
+      "turns": 22,
+      "timestamp": "2026-07-09T14:41:57.451Z"
+    },
+    {
+      "winnerName": "SIR RUSTY",
+      "loserName": "LADY SPARK",
+      "turns": 22,
+      "timestamp": "2026-07-09T14:47:09.983Z"
+    },
+    {
+      "winnerName": "LADY SPARK",
+      "loserName": "SIR RUSTY",
+      "turns": 47,
+      "timestamp": "2026-07-09T15:02:36.283Z"
+    },
+    {
+      "winnerName": "LADY SPARK",
+      "loserName": "SIR RUSTY",
+      "turns": 31,
+      "timestamp": "2026-07-09T15:11:57.859Z"
     }
   ],
   "mars": [
