@@ -5,17 +5,39 @@
   height: 100vh;
   overflow: hidden;
   font-family: var(--font-cartoon);
-  background: radial-gradient(circle, #ffe3c8 0%, #ffd0a0 100%); /* Warm peach/orange Astroneer sky */
+  background: url('/mars/mars_background.png') center/cover no-repeat;
+}
+
+.arenaBounds {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 900px;
+  height: 550px;
+  box-sizing: content-box;
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(100px);
+  -webkit-backdrop-filter: blur(100px);
+  border: 8px solid var(--border-comic);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--border-comic);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .canvas {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1920px !important;
+  height: 1080px !important;
+  max-width: none !important;
+  max-height: none !important;
   display: block;
-  z-index: 1;
+  z-index: 2;
+  pointer-events: none; /* Let clicks pass if needed, but we listen to window keys anyway */
 }
 
 .uiOverlay {
@@ -26,16 +48,17 @@
   height: 100%;
   z-index: 2;
   pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
 .titleArea {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
   pointer-events: none;
   text-align: center;
-  padding-top: 15px;
   line-height: 1;
+  display: none; /* Hide title to make room for dashboard */
 }
 
 .gameTitle {
@@ -62,19 +85,22 @@
   display: inline-block;
 }
 
-/* Dashboard HUD */
+/* Dashboard HUD on Top */
 .dashboard {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
   pointer-events: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: min(840px, 94vw);
-  margin-top: 10px;
   padding: 10px 24px;
   background: rgba(255, 255, 255, 0.95);
-  border: 4px solid var(--border-comic);
+  border: 5px solid var(--border-comic);
   border-radius: 24px;
-  box-shadow: 4px 4px 0 var(--border-comic);
+  box-shadow: 6px 6px 0 var(--border-comic);
 }
 
 .teamScore {
@@ -85,57 +111,59 @@
 }
 
 .teamRovers {
-  align-items: flex-start;
-  color: #ff4757; /* Team Rover Red */
+  align-items: flex-end;
+  color: #f47c19; /* Team Rover Red */
 }
 
 .teamDrones {
-  align-items: flex-end;
-  color: #00f2fe; /* Team Drone Cyan */
+  align-items: flex-start;
+  color: #2e86de; /* Team Drone Cyan */
 }
 
 .teamName {
-  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
+  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
   font-weight: 900;
   display: flex;
   align-items: center;
   gap: 8px;
+  -webkit-text-stroke: 1.5px var(--border-comic);
+  text-shadow: 2px 2px 0 var(--border-comic);
 }
 
 .teamPercentage {
-  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  font-size: clamp(1.4rem, 2.5vw, 2.2rem);
   font-weight: 900;
-  -webkit-text-stroke: 1.5px var(--border-comic);
-  text-shadow: 2px 2px 0 var(--border-comic);
+  -webkit-text-stroke: 2px var(--border-comic);
+  text-shadow: 3px 3px 0 var(--border-comic);
   margin-top: 2px;
 }
 
 .timerContainer {
-  flex: 1;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  margin: 10px 0;
 }
 
 .timerVal {
-  background: #000;
-  color: #ff4757;
-  border: 3px solid var(--border-comic);
-  padding: 4px 18px;
+  background: var(--comic-yellow);
+  color: var(--border-comic);
+  border: 4px solid var(--border-comic);
+  padding: 6px 24px;
   border-radius: 12px;
   font-weight: 900;
-  font-size: clamp(1.2rem, 2.2vw, 1.9rem);
-  box-shadow: 3px 3px 0 var(--border-comic);
-  text-shadow: 0 0 5px #ff4757;
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  box-shadow: 5px 5px 0 var(--border-comic);
+  transform: rotate(-3deg);
+  display: inline-block;
 }
 
 .lobbySubtext {
-  font-size: 11px;
-  color: #7f8c8d;
-  margin-top: 3px;
-  font-weight: bold;
+  font-size: 14px;
+  color: #fff !important;
+  margin-top: 5px;
+  font-weight: 900;
+  -webkit-text-stroke: 1px var(--border-comic);
+  text-shadow: 2px 2px 0 var(--border-comic);
+  letter-spacing: 0.5px;
 }
 
 /* Back button */
@@ -229,12 +257,12 @@
 
 .roversCol {
   background: #fff5f5;
-  border-color: #ff4757;
+  border-color: #f47c19;
 }
 
 .dronesCol {
   background: #f0fdff;
-  border-color: #00f2fe;
+  border-color: #2e86de;
 }
 
 .teamColHeader {
