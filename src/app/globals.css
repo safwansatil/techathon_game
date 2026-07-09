@@ -1,39 +1,40 @@
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Press+Start+2P&family=VT323&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@500;700&family=Press+Start+2P&family=VT323&display=swap');
 
 :root {
-  /* Cozy Pastel Comic Color Palette */
-  --bg-light: #eef4fb;
-  --bg-comic: #dce8f5; /* Soft pastel sky blue base */
-  --border-comic: #14171d; /* Heavy ink black outline */
+  /* Astroneer-Inspired Vector Color Palette (60-30-10 rule) */
+  --bg-light: #fdfaf2;
+  --bg-comic: #fdf6e2; /* Rich warm sand/cream base */
+  --border-comic: #231f20; /* Deep space charcoal outline */
   
-  /* Chibi/Comic Theme Accent Colors */
-  --comic-yellow: #f9e076;
-  --comic-yellow-dark: #e6c82e;
-  --comic-blue: #87c0e8;
-  --comic-blue-dark: #3a7bbf;
+  /* Structure & Accents */
+  --comic-yellow: #ffb300; /* Marigold yellow */
+  --comic-yellow-dark: #cc8f00;
+  --comic-blue: #00bfa5; /* Space teal/cyan */
+  --comic-blue-dark: #009688;
   
-  --pixel-sky: #b3d4f0;
-  --pixel-grass: #2ed573;
-  --pixel-grass-dark: #26af5f;
-  --pixel-soil: #7a6652;
-  --pixel-gold: #f9e076;
-  --pixel-pink: #b8d8f0; /* Replaced: was hot pink, now pastel sky blue */
+  --pixel-sky: #e0f2f1;
+  --pixel-grass: #00c853; /* Emerald green */
+  --pixel-grass-dark: #00a042;
+  --pixel-soil: #ff6b00; /* Terran orange */
+  --pixel-gold: #ffb300;
+  --pixel-pink: #ff2a2a; /* Space crimson */
   
-  /* Player colors: mint green (P1) and sky blue (P2) — NO pink */
-  --robot-red: #7ecfb5;   /* Pastel mint green for P1 */
-  --robot-blue: #87c0e8;  /* Pastel sky blue for P2 */
-  --robot-neon-yellow: #f9e076;
-  --robot-crater: #e8f0f8; /* Light blue-tinted grey */
+  /* Player colors: P1 Orange, P2 Teal */
+  --robot-red: #ff6b00;
+  --robot-blue: #00bfa5;
+  --robot-neon-yellow: #ffb300;
+  --robot-crater: #f5ebe0;
   
-  /* Fonts — cute rounded stack */
+  /* Fonts — chunky game feel */
   --font-pixel: 'Press Start 2P', monospace;
   --font-retro: 'VT323', monospace;
-  --font-cartoon: 'Quicksand', 'Arial Rounded MT Bold', 'Ubuntu', sans-serif;
+  --font-cartoon: 'Luckiest Guy', sans-serif;
+  --font-body: 'Fredoka', 'Quicksand', sans-serif;
   
-  /* Standard flat offset shadow */
-  --comic-shadow: 4px 4px 0px #14171d;
-  --comic-shadow-hover: 2px 2px 0px #14171d;
-  --comic-shadow-large: 8px 8px 0px #14171d;
+  /* Chunky solid offset shadows */
+  --comic-shadow: 6px 6px 0px #231f20;
+  --comic-shadow-hover: 3px 3px 0px #231f20;
+  --comic-shadow-large: 10px 10px 0px #231f20;
 }
 
 /* Reset & Base Styles */
@@ -50,18 +51,18 @@ html, body {
   overflow: hidden;
   background-color: var(--bg-comic);
   color: var(--border-comic);
-  font-family: var(--font-cartoon);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
 /* Physical Arcade Cabinet Shell Wrapper */
 body {
   position: relative;
-  /* Cozy pastel sky blue halftone grid backing */
+  /* Warm sand halftone grid backing using charcoal dots */
   background: 
-    radial-gradient(circle, rgba(20, 23, 29, 0.025) 12%, transparent 12%),
-    radial-gradient(circle, rgba(20, 23, 29, 0.025) 12%, transparent 12%),
-    #d6e8f5;
+    radial-gradient(circle, rgba(35, 31, 32, 0.035) 12%, transparent 12%),
+    radial-gradient(circle, rgba(35, 31, 32, 0.035) 12%, transparent 12%),
+    #fdf6e2;
   background-size: 20px 20px;
   background-position: 0 0, 10px 10px;
   display: flex;
