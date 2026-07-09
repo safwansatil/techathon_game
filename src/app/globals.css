@@ -1,33 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600;700&family=Press+Start+2P&family=VT323&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Press+Start+2P&family=VT323&display=swap');
 
 :root {
-  /* Vibrant Comic Book Color Palette */
-  --bg-light: #f7f7f9;
-  --bg-comic: #fff9db; /* Soft sunny cream yellow */
+  /* Cozy Pastel Comic Color Palette */
+  --bg-light: #eef4fb;
+  --bg-comic: #dce8f5; /* Soft pastel sky blue base */
   --border-comic: #14171d; /* Heavy ink black outline */
   
   /* Chibi/Comic Theme Accent Colors */
-  --comic-yellow: #fcd34d;
-  --comic-yellow-dark: #f59e0b;
-  --comic-blue: #60a5fa;
-  --comic-blue-dark: #2563eb;
+  --comic-yellow: #f9e076;
+  --comic-yellow-dark: #e6c82e;
+  --comic-blue: #87c0e8;
+  --comic-blue-dark: #3a7bbf;
   
-  --pixel-sky: #70a1ff;
+  --pixel-sky: #b3d4f0;
   --pixel-grass: #2ed573;
   --pixel-grass-dark: #26af5f;
-  --pixel-soil: #a0522d;
-  --pixel-gold: #ffa502;
-  --pixel-pink: #ff6b81;
+  --pixel-soil: #7a6652;
+  --pixel-gold: #f9e076;
+  --pixel-pink: #b8d8f0; /* Replaced: was hot pink, now pastel sky blue */
   
-  --robot-red: #ff4757;
-  --robot-blue: #1e90ff;
-  --robot-neon-yellow: #ffa502;
-  --robot-crater: #f1f2f6; /* Bright light grey ground */
+  /* Player colors: mint green (P1) and sky blue (P2) — NO pink */
+  --robot-red: #7ecfb5;   /* Pastel mint green for P1 */
+  --robot-blue: #87c0e8;  /* Pastel sky blue for P2 */
+  --robot-neon-yellow: #f9e076;
+  --robot-crater: #e8f0f8; /* Light blue-tinted grey */
   
-  /* Fonts */
+  /* Fonts — cute rounded stack */
   --font-pixel: 'Press Start 2P', monospace;
   --font-retro: 'VT323', monospace;
-  --font-cartoon: 'Fredoka', sans-serif;
+  --font-cartoon: 'Quicksand', 'Arial Rounded MT Bold', 'Ubuntu', sans-serif;
   
   /* Standard flat offset shadow */
   --comic-shadow: 4px 4px 0px #14171d;
@@ -56,11 +57,11 @@ html, body {
 /* Physical Arcade Cabinet Shell Wrapper */
 body {
   position: relative;
-  /* Bright, energetic halftone/grid backing for festival visibility */
+  /* Cozy pastel sky blue halftone grid backing */
   background: 
-    radial-gradient(circle, rgba(20, 23, 29, 0.03) 12%, transparent 12%),
-    radial-gradient(circle, rgba(20, 23, 29, 0.03) 12%, transparent 12%),
-    #fffcf0;
+    radial-gradient(circle, rgba(20, 23, 29, 0.025) 12%, transparent 12%),
+    radial-gradient(circle, rgba(20, 23, 29, 0.025) 12%, transparent 12%),
+    #d6e8f5;
   background-size: 20px 20px;
   background-position: 0 0, 10px 10px;
   display: flex;

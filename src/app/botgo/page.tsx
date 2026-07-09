@@ -257,9 +257,11 @@ export default function BotGoGame() {
     const targetColP2 = 0;
 
     if (p1Pos.current.x === targetColP1) {
+      SoundFX.playReward();
       setWinner('P1');
       handleGameWin('P1');
     } else if (p2Pos.current.x === targetColP2) {
+      SoundFX.playReward();
       setWinner('P2');
       handleGameWin('P2');
     }
@@ -312,6 +314,22 @@ export default function BotGoGame() {
     initBoard(true);
   }, []);
 
+  // Keep canvas resolution matching the browser viewport at all times
+  useEffect(() => {
+    const syncSize = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      // Recalculate board centering whenever the viewport changes
+      startX.current = (canvas.width  - boardSize.current * cellSize.current) / 2;
+      startY.current = (canvas.height - boardSize.current * cellSize.current) / 2;
+    };
+    syncSize();
+    window.addEventListener('resize', syncSize);
+    return () => window.removeEventListener('resize', syncSize);
+  }, []);
+
   // Board Game Canvas loop and rendering
   useEffect(() => {
     let animationFrameId: number;
@@ -332,18 +350,29 @@ export default function BotGoGame() {
         boardShake.current -= 0.6;
       }
 
-      // --- Draw Bright Martian Background ---
-      ctx.fillStyle = '#ffdfd3'; // Bright pastel Mars sand
+      // --- Draw Pastel Sky Background ---
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      bgGrad.addColorStop(0, '#c8dbf0'); // Lavender blue top
+      bgGrad.addColorStop(0.6, '#d8eaf7'); // Soft sky blue
+      bgGrad.addColorStop(1, '#e8f3fc'); // Near-white bottom
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // Cute cartoon craters
-      ctx.fillStyle = '#ffcdb2';
-      ctx.strokeStyle = '#e5989b';
-      ctx.lineWidth = 3.5;
-      
-      ctx.beginPath(); ctx.arc(100, 100, 40, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(700, 500, 55, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(150, 480, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Fluffy clouds in background
+      const drawBgCloud = (cx: number, cy: number, r: number) => {
+        ctx.save();
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx,      cy,     r,       0, Math.PI * 2);
+        ctx.arc(cx + r * 1.1, cy - r * 0.3, r * 1.3, 0, Math.PI * 2);
+        ctx.arc(cx + r * 2.5, cy,     r * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawBgCloud(60,  80,  22);
+      drawBgCloud(580, 55,  18);
+      drawBgCloud(350, 110, 20);
 
       // --- Draw Board Grid ---
       ctx.save();
@@ -378,10 +407,10 @@ export default function BotGoGame() {
 
           if (gameState === 'PLAYING') {
             if (c === boardSize.current - 1) {
-              ctx.fillStyle = 'rgba(255, 71, 87, 0.08)'; // Goal side target shade
+              ctx.fillStyle = 'rgba(126, 207, 181, 0.12)'; // Mint green goal side
               ctx.fillRect(cx, cy, cellSize.current, cellSize.current);
             } else if (c === 0) {
-              ctx.fillStyle = 'rgba(30, 144, 255, 0.08)';
+              ctx.fillStyle = 'rgba(135, 192, 232, 0.12)'; // Sky blue start side
               ctx.fillRect(cx, cy, cellSize.current, cellSize.current);
             }
           }
@@ -430,7 +459,7 @@ export default function BotGoGame() {
 
                   ctx.beginPath();
                   ctx.arc(cx, cy, cellSize.current * 0.16, 0, Math.PI * 2);
-                  ctx.fillStyle = turn === 'P1' ? 'rgba(255, 71, 87, 0.55)' : 'rgba(30, 144, 255, 0.55)';
+                  ctx.fillStyle = turn === 'P1' ? 'rgba(126, 207, 181, 0.55)' : 'rgba(135, 192, 232, 0.55)';
                   ctx.fill();
                   ctx.strokeStyle = 'var(--border-comic)';
                   ctx.lineWidth = 3.0;
@@ -468,7 +497,7 @@ export default function BotGoGame() {
               ctx.lineWidth = 4;
               ctx.strokeRect(cx + 2, cy + 2, cellSize.current - 4, cellSize.current - 4);
               
-              ctx.fillStyle = turn === 'P1' ? 'rgba(255, 71, 87, 0.25)' : 'rgba(30, 144, 255, 0.25)';
+              ctx.fillStyle = turn === 'P1' ? 'rgba(126, 207, 181, 0.25)' : 'rgba(135, 192, 232, 0.25)';
               ctx.fillRect(cx + 4, cy + 4, cellSize.current - 8, cellSize.current - 8);
             }
           }
@@ -480,7 +509,8 @@ export default function BotGoGame() {
         const cx = w.x * cellSize.current;
         const cy = w.y * cellSize.current;
 
-        ctx.fillStyle = w.placedBy === 'P1' ? 'rgba(255, 71, 87, 0.2)' : 'rgba(30, 144, 255, 0.2)';
+        // Outer glow tint
+        ctx.fillStyle = w.placedBy === 'P1' ? 'rgba(126, 207, 181, 0.2)' : 'rgba(135, 192, 232, 0.2)';
         ctx.fillRect(cx + 4, cy + 4, cellSize.current - 8, cellSize.current - 8);
 
         ctx.fillStyle = 'white';
@@ -489,12 +519,12 @@ export default function BotGoGame() {
         ctx.lineWidth = 4;
         ctx.strokeRect(cx + 8, cy + 8, cellSize.current - 16, cellSize.current - 16);
 
-        // Core fill (hot pink or electric blue)
-        ctx.fillStyle = w.placedBy === 'P1' ? '#ff4757' : '#1e90ff';
+        // Core fill (mint green or sky blue)
+        ctx.fillStyle = w.placedBy === 'P1' ? '#7ecfb5' : '#87c0e8';
         ctx.fillRect(cx + 12, cy + 12, cellSize.current - 24, cellSize.current - 24);
         ctx.strokeRect(cx + 12, cy + 12, cellSize.current - 24, cellSize.current - 24);
 
-        ctx.strokeStyle = w.placedBy === 'P1' ? '#ff7675' : '#74b9ff';
+        ctx.strokeStyle = w.placedBy === 'P1' ? '#a0dfc8' : '#b3d4f0';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(cx + 16, cy + 16); ctx.lineTo(cx + cellSize.current - 16, cy + cellSize.current - 16);
@@ -511,7 +541,7 @@ export default function BotGoGame() {
       });
 
       // --- Draw Chibi Rovers ---
-      // Perseverance (P1 Red Chibi Tank Rover)
+      // Perseverance (P1 Mint Green Chibi Tank Rover)
       const drawP1Rover = (x: number, y: number) => {
         const cx = x * cellSize.current + cellSize.current / 2;
         const cy = y * cellSize.current + cellSize.current / 2;
@@ -522,7 +552,7 @@ export default function BotGoGame() {
 
         // Active Player highlight halo
         if (turn === 'P1' && !winner) {
-          ctx.strokeStyle = 'rgba(255, 71, 87, 0.4)';
+          ctx.strokeStyle = 'rgba(126, 207, 181, 0.45)';
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.arc(0, 0, size * 0.8 + Math.sin(Date.now() / 150) * 3, 0, Math.PI * 2);
@@ -536,36 +566,33 @@ export default function BotGoGame() {
         ctx.fillRect(size / 2, -size / 3 + 2, 4, size * 0.5);
         ctx.strokeRect(size / 2, -size / 3 + 2, 4, size * 0.5);
 
-        // Main body (bubbly red)
-        ctx.fillStyle = '#ff4757';
+        // Main body (pastel mint green)
+        ctx.fillStyle = '#7ecfb5';
         ctx.strokeStyle = 'var(--border-comic)';
         ctx.lineWidth = 4;
         ctx.fillRect(-size / 2, -size / 3, size, size * 0.65);
         ctx.strokeRect(-size / 2, -size / 3, size, size * 0.65);
 
-        // Blushing cheeks
-        ctx.fillStyle = '#ff8787';
-        ctx.beginPath();
-        ctx.arc(-10, 4, 3, 0, Math.PI * 2);
-        ctx.arc(10, 4, 3, 0, Math.PI * 2);
-        ctx.fill();
+        // Top panel highlight
+        ctx.fillStyle = '#a0dfc8';
+        ctx.fillRect(-size / 2 + 3, -size / 3 + 3, size - 6, 5);
 
-        // Solar mast
+        // Camera mast
         ctx.fillStyle = 'var(--border-comic)';
-        ctx.fillRect(-4, -size / 2 - 2, 8, size / 2);
-        ctx.strokeRect(-4, -size / 2 - 2, 8, size / 2);
-        
-        // Googly Mast head
-        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(-3, -size / 2 - 2, 6, size / 2 + 4);
+        ctx.strokeRect(-3, -size / 2 - 2, 6, size / 2 + 4);
+        // Camera head
+        ctx.fillStyle = '#4a6888';
+        ctx.fillRect(-6, -size / 2 - 8, 12, 8);
+        ctx.strokeRect(-6, -size / 2 - 8, 12, 8);
+        // Camera lens
+        ctx.fillStyle = '#1a2a3a';
         ctx.beginPath();
-        ctx.arc(0, -size / 2 - 2, 6, 0, Math.PI * 2);
+        ctx.arc(0, -size / 2 - 4, 3.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-
-        ctx.fillStyle = 'white';
-        ctx.beginPath();
-        ctx.arc(-2, -size / 2 - 3, 2, 0, Math.PI * 2);
-        ctx.fill();
 
         // Wheels
         ctx.fillStyle = '#1e222b';
@@ -585,11 +612,19 @@ export default function BotGoGame() {
         ctx.arc(0, wheelY, wheelR, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath();
         ctx.arc(size * 0.3, wheelY, wheelR, 0, Math.PI * 2); ctx.stroke();
+        // Hub details
+        ctx.fillStyle = '#4a6888';
+        ctx.beginPath();
+        ctx.arc(-size * 0.3, wheelY, wheelR * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, wheelY, wheelR * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(size * 0.3, wheelY, wheelR * 0.4, 0, Math.PI * 2); ctx.fill();
 
         ctx.restore();
       };
 
-      // Curiosity (P2 Blue Chibi Hover Rover)
+      // Curiosity (P2 Pastel Sky Blue Chibi Hover Rover)
       const drawP2Rover = (x: number, y: number) => {
         const cx = x * cellSize.current + cellSize.current / 2;
         const cy = y * cellSize.current + cellSize.current / 2;
@@ -600,7 +635,7 @@ export default function BotGoGame() {
 
         // Active Player highlight halo
         if (turn === 'P2' && !winner) {
-          ctx.strokeStyle = 'rgba(30, 144, 255, 0.4)';
+          ctx.strokeStyle = 'rgba(135, 192, 232, 0.45)';
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.arc(0, 0, size * 0.8 + Math.sin(Date.now() / 150) * 3, 0, Math.PI * 2);
@@ -612,8 +647,8 @@ export default function BotGoGame() {
         ctx.fillRect(-size / 2 - 2, size * 0.2, size + 4, size * 0.2);
         ctx.strokeRect(-size / 2 - 2, size * 0.2, size + 4, size * 0.2);
 
-        // Spherical capsule body
-        ctx.fillStyle = '#1e90ff';
+        // Spherical capsule body (sky blue)
+        ctx.fillStyle = '#87c0e8';
         ctx.strokeStyle = 'var(--border-comic)';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -621,8 +656,14 @@ export default function BotGoGame() {
         ctx.fill();
         ctx.stroke();
 
+        // Body highlight
+        ctx.fillStyle = '#b3d4f0';
+        ctx.beginPath();
+        ctx.arc(-size * 0.1, -size * 0.1, size * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
         // Glass bubble canopy
-        ctx.fillStyle = '#a0c4ff';
+        ctx.fillStyle = '#d8eaf7';
         ctx.beginPath();
         ctx.arc(0, -size * 0.08, size * 0.25, Math.PI, 0);
         ctx.fill();
@@ -641,25 +682,40 @@ export default function BotGoGame() {
         ctx.arc(0, -size * 0.06, 2, 0, Math.PI);
         ctx.stroke();
 
-        // Blush
-        ctx.fillStyle = '#ff8787';
-        ctx.beginPath();
-        ctx.arc(-8, size * 0.05, 2.5, 0, Math.PI * 2);
-        ctx.arc(8, size * 0.05, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Whippy Antenna
+        // Whippy Antenna with camera mast
         ctx.strokeStyle = 'var(--border-comic)';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(size * 0.2, -size * 0.35);
         ctx.quadraticCurveTo(size * 0.35, -size * 0.48, size * 0.35, -size * 0.6);
         ctx.stroke();
-        ctx.fillStyle = '#ff4757';
+        // Antenna tip (pastel yellow, no pink)
+        ctx.fillStyle = '#f9e076';
         ctx.beginPath();
         ctx.arc(size * 0.35, -size * 0.6, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        // Wheels
+        ctx.fillStyle = '#1e222b';
+        const wheelY = size * 0.42;
+        const wheelR = size * 0.14;
+        ctx.beginPath();
+        ctx.arc(-size * 0.28, wheelY, wheelR, 0, Math.PI * 2);
+        ctx.arc(size * 0.28, wheelY, wheelR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'var(--border-comic)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(-size * 0.28, wheelY, wheelR, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(size * 0.28, wheelY, wheelR, 0, Math.PI * 2); ctx.stroke();
+        // Hubs
+        ctx.fillStyle = '#4a6888';
+        ctx.beginPath();
+        ctx.arc(-size * 0.28, wheelY, wheelR * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(size * 0.28, wheelY, wheelR * 0.4, 0, Math.PI * 2); ctx.fill();
 
         ctx.restore();
       };
@@ -671,11 +727,10 @@ export default function BotGoGame() {
 
       // --- Draw Alert / Error Overlay ---
       if (errorMessage.current) {
-        ctx.fillStyle = '#ff4757';
-        ctx.font = 'bold 16px var(--font-cartoon)';
+        ctx.font = 'bold 16px "Arial Rounded MT Bold", Ubuntu, sans-serif';
         const textWidth = ctx.measureText(errorMessage.current).width;
         
-        ctx.fillStyle = 'white';
+        ctx.fillStyle = '#e8f3fc';
         ctx.fillRect((CANVAS_WIDTH - textWidth - 40) / 2, 40, textWidth + 40, 45);
         ctx.strokeStyle = 'var(--border-comic)';
         ctx.lineWidth = 4;
@@ -689,6 +744,7 @@ export default function BotGoGame() {
           errorMessage.current = null;
         }
       }
+
 
       if (gameState === 'SANDBOX') {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -763,8 +819,8 @@ export default function BotGoGame() {
         <div className={styles.dashboard}>
           {/* Player 1 State */}
           <div className={`${styles.playerState} ${styles.playerOneState}`}>
-            <span className={styles.playerName} style={{ color: 'var(--robot-red)' }}>
-              <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: 'var(--robot-red)', border: '2px solid var(--border-comic)' }} />
+            <span className={styles.playerName} style={{ color: '#4db89a' }}>
+              <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#7ecfb5', border: '2px solid var(--border-comic)' }} />
               {p1Name || 'PERSEVERANCE'}
             </span>
             <div className={styles.wallsIndicator}>
@@ -779,14 +835,14 @@ export default function BotGoGame() {
 
           {/* Turn status indicator */}
           <div className={`${styles.turnIndicator} ${turn === 'P1' ? styles.turnP1 : styles.turnP2}`}>
-            {winner ? `WINNER: ${winner === 'P1' ? p1Name : p2Name}` : `${turn === 'P1' ? 'RED' : 'BLUE'} TURN`}
+            {winner ? `WINNER: ${winner === 'P1' ? p1Name : p2Name}` : `${turn === 'P1' ? 'MINT' : 'BLUE'} TURN`}
           </div>
 
           {/* Player 2 State */}
           <div className={`${styles.playerState} ${styles.playerTwoState}`}>
-            <span className={styles.playerName} style={{ color: 'var(--robot-blue)' }}>
+            <span className={styles.playerName} style={{ color: '#3a7bbf' }}>
               {p2Name || 'CURIOSITY'}
-              <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: 'var(--robot-blue)', border: '2px solid var(--border-comic)' }} />
+              <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#87c0e8', border: '2px solid var(--border-comic)' }} />
             </span>
             <div className={styles.wallsIndicator}>
               {Array.from({ length: 8 }).map((_, i) => (
@@ -909,14 +965,14 @@ export default function BotGoGame() {
           {gameState === 'FINISHED' && (
             <div className={styles.overlay}>
               <div className={styles.scoreForm}>
-                <h2 className={styles.overlayTitle} style={{ color: winner === 'P1' ? 'var(--robot-red)' : 'var(--robot-blue)' }}>
-                  {winner === 'P1' ? 'RED ROVER WINS!' : 'BLUE ROVER WINS!'}
+                <h2 className={styles.overlayTitle} style={{ color: winner === 'P1' ? '#4db89a' : '#3a7bbf' }}>
+                  {winner === 'P1' ? 'MINT ROVER WINS!' : 'BLUE ROVER WINS!'}
                 </h2>
                 <p style={{ color: 'var(--border-comic)', fontSize: '1.05rem', marginBottom: '10px', fontWeight: 'bold' }}>
                   Victory achieved by <span style={{ color: 'var(--comic-yellow-dark)', fontWeight: 'bold' }}>{winner === 'P1' ? p1Name : p2Name}</span>!
                 </p>
                 <p style={{ color: 'var(--border-comic)', fontSize: '0.95rem', fontWeight: 'bold' }}>
-                  Concluded in <span style={{ color: 'var(--robot-blue)' }}>{turnsCount} turns</span>.
+                  Concluded in <span style={{ color: '#3a7bbf' }}>{turnsCount} turns</span>.
                 </p>
 
                 {isSubmitted && (
