@@ -26,35 +26,35 @@ export default function Home() {
           onClick={() => SoundFX.playSelect()}
         >
           <div className={styles.cardGlow} />
-          <span className={`${styles.gameTag} ${styles.bouncebotTag}`}>CO-OP / RAGEBAIT</span>
+          <span className={`${styles.gameTag} ${styles.bouncebotTag}`}>CO-OP / LEVEL PLAY</span>
           <h2 className={`${styles.gameTitle} ${styles.bouncebotTitle}`}>bouncebot</h2>
           <p className={styles.gameDesc}>
-            Double player co-op. Player 1 steers horizontally (A & D), Player 2 controls vertical thrusters (8 & 2). 
-            Fly through the level. Hit spikes or fall down to instantly restart. Watch out for fake platforms and troll traps!
+            Double player co-op. Player 1 steers horizontally (A & D), Player 2 flies vertically (J & L). 
+            Navigate spikes, springs, checkpoints, and portals. Instant respawns mean the challenge never stops!
           </p>
           <div className={`${styles.visualPlaceholder} ${styles.bouncebotVisual}`}>
             <div className={styles.droneGraphic} />
           </div>
           <div className={`${styles.launchButton} ${styles.bouncebotBtn}`}>
-            Ready to Rage?
+            Ready to Bounce?
           </div>
         </Link>
 
-        {/* Game 2 Card: botgo */}
+        {/* Game 2 Card: wallbot */}
         <Link 
-          href="/botgo" 
-          className={`${styles.card} ${styles.botgoCard}`}
+          href="/wallbot" 
+          className={`${styles.card} ${styles.wallbotCard}`}
           onMouseEnter={() => SoundFX.playHover()}
           onClick={() => SoundFX.playSelect()}
         >
           <div className={styles.cardGlow} />
-          <span className={`${styles.gameTag} ${styles.botgoTag}`}>2P VS / STRATEGY</span>
-          <h2 className={`${styles.gameTitle} ${styles.botgoTitle}`}>botGo</h2>
+          <span className={`${styles.gameTag} ${styles.wallbotTag}`}>2P VS / STRATEGY</span>
+          <h2 className={`${styles.gameTitle} ${styles.wallbotTitle}`}>WallBot</h2>
           <p className={styles.gameDesc}>
-            A turn-based board game. Command your Mars Rover across the crater. On your turn, move in any of the 8 adjacent directions 
-            or place a laser barrier wall to block your opponent. First to cross to the opponent's starting side wins!
+            Turn-based strategy board. Command your chibi Mars Rover across a 9x9 grid. Move 1 step in any of the 8 directions 
+            or build a laser barrier wall to block your opponent. First to cross wins!
           </p>
-          <div className={`${styles.visualPlaceholder} ${styles.botgoVisual}`}>
+          <div className={`${styles.visualPlaceholder} ${styles.wallbotVisual}`}>
             <div className={styles.roverGraphic}>
               <div className={styles.roverBody} />
               <div className={styles.roverMast} />
@@ -66,8 +66,52 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className={`${styles.launchButton} ${styles.botgoBtn}`}>
+          <div className={`${styles.launchButton} ${styles.wallbotBtn}`}>
             Enter Board Arena
+          </div>
+        </Link>
+
+        {/* Game 3 Card: mars */}
+        <Link 
+          href="/mars" 
+          className={`${styles.card} ${styles.marsCard}`}
+          onMouseEnter={() => SoundFX.playHover()}
+          onClick={() => SoundFX.playSelect()}
+        >
+          <div className={styles.cardGlow} />
+          <span className={`${styles.gameTag} ${styles.marsTag}`}>2V2 / PAINT CHAOS</span>
+          <h2 className={`${styles.gameTitle} ${styles.marsTitle}`}>Mars Trials</h2>
+          <p className={styles.gameDesc}>
+            2v2 territory control. Team Rover (WASD / 8546) vs Team Drone (TFGH / 123.). Drive over cells to paint them in your 
+            team's color. Bump opponents to stun them for 0.8s! Paint the most terrain to win.
+          </p>
+          <div className={`${styles.visualPlaceholder} ${styles.marsVisual}`}>
+            <div className={styles.marsSticker} />
+          </div>
+          <div className={`${styles.launchButton} ${styles.marsBtn}`}>
+            Claim Territory
+          </div>
+        </Link>
+
+        {/* Game 4 Card: snake */}
+        <Link 
+          href="/snake" 
+          className={`${styles.card} ${styles.snakeCard}`}
+          onMouseEnter={() => SoundFX.playHover()}
+          onClick={() => SoundFX.playSelect()}
+        >
+          <div className={styles.cardGlow} />
+          <span className={`${styles.gameTag} ${styles.snakeTag}`}>2P-3P / ARCADE CABINET</span>
+          <h2 className={`${styles.gameTitle} ${styles.snakeTitle}`}>Snake Arena</h2>
+          <p className={styles.gameDesc}>
+            Phantom mode snake battle. 2 to 3 players (Arrows / WASD / IJKL) grow their trails. Wrapping edges is non-lethal, 
+            but head-to-body bumps explode you for -3 points. Grab Gold and Hyper items!
+          </p>
+          <div className={`${styles.visualPlaceholder} ${styles.snakeVisual}`}>
+            <div className={styles.snakeSticker} />
+          </div>
+          <div className={`${styles.launchButton} ${styles.snakeBtn}`}>
+            Insert Coin
           </div>
         </Link>
       </main>

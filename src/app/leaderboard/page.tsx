@@ -12,20 +12,40 @@ interface BounceScore {
   timestamp: string;
 }
 
-interface BotGoScore {
+interface WallBotScore {
   winnerName: string;
   loserName: string;
   turns: number;
   timestamp: string;
 }
 
+interface MarsScore {
+  winnerName: string;
+  loserName: string;
+  score: number;
+  timestamp: string;
+}
+
+interface SnakeScore {
+  winnerName: string;
+  score: number;
+  timestamp: string;
+}
+
 interface LeaderboardData {
   bouncebot: BounceScore[];
-  botgo: BotGoScore[];
+  wallbot: WallBotScore[];
+  mars: MarsScore[];
+  snake: SnakeScore[];
 }
 
 export default function LeaderboardPage() {
-  const [data, setData] = useState<LeaderboardData>({ bouncebot: [], botgo: [] });
+  const [data, setData] = useState<LeaderboardData>({
+    bouncebot: [],
+    wallbot: [],
+    mars: [],
+    snake: []
+  });
   const [loading, setLoading] = useState(true);
 
   const fetchScores = async () => {
@@ -77,7 +97,8 @@ export default function LeaderboardPage() {
       </header>
 
       <div className={styles.boardContainer}>
-        {/* bouncebot Standings */}
+        
+        {/* 1. bouncebot Standings */}
         <div className={`${styles.column} ${styles.bouncebotCol}`}>
           <div className={styles.colHeader}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--border-comic)" strokeWidth="2.5">
@@ -87,16 +108,16 @@ export default function LeaderboardPage() {
           </div>
 
           <div className={styles.tableHeader}>
-            <span style={{ width: '80px' }}>Rank</span>
+            <span style={{ width: '75px' }}>Rank</span>
             <span style={{ flex: 1 }}>Players</span>
-            <span style={{ width: '70px', textAlign: 'right' }}>Deaths</span>
-            <span style={{ width: '70px', textAlign: 'right' }}>Time</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>Dths</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>Time</span>
           </div>
 
           {loading && data.bouncebot.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING STANDINGS...</div>
+            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING...</div>
           ) : data.bouncebot.length === 0 ? (
-            <div className={styles.emptyState}>No missions completed yet. Be the first!</div>
+            <div className={styles.emptyState}>No records yet. Be the first!</div>
           ) : (
             <div className={styles.tableList}>
               {data.bouncebot.map((score, index) => (
@@ -107,7 +128,7 @@ export default function LeaderboardPage() {
                   <span className={styles.playerName}>{score.name}</span>
                   <div className={styles.statsGrid}>
                     <span className={styles.statVal} style={{ color: 'var(--robot-red)' }}>{score.deaths}</span>
-                    <span className={styles.statVal} style={{ color: 'var(--comic-blue-dark)' }}>{score.time.toFixed(2)}s</span>
+                    <span className={styles.statVal} style={{ color: 'var(--comic-blue-dark)' }}>{score.time.toFixed(1)}s</span>
                   </div>
                 </div>
               ))}
@@ -115,7 +136,7 @@ export default function LeaderboardPage() {
           )}
         </div>
 
-        {/* botGo Standings */}
+        {/* 2. WallBot Standings */}
         <div className={`${styles.column} ${styles.botgoCol}`}>
           <div className={styles.colHeader}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--border-comic)" strokeWidth="2.5">
@@ -125,42 +146,122 @@ export default function LeaderboardPage() {
               <line x1="3" y1="9" x2="21" y2="9"/>
               <line x1="3" y1="15" x2="21" y2="15"/>
             </svg>
-            <h2 className={`${styles.colTitle} ${styles.goTitle}`}>botGo</h2>
+            <h2 className={`${styles.colTitle} ${styles.goTitle}`}>WallBot</h2>
           </div>
 
           <div className={styles.tableHeader}>
-            <span style={{ width: '80px' }}>Rank</span>
+            <span style={{ width: '75px' }}>Rank</span>
             <span style={{ flex: 1 }}>Winner VS Loser</span>
-            <span style={{ width: '70px', textAlign: 'right' }}>Turns</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>Turns</span>
           </div>
 
-          {loading && data.botgo.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING STANDINGS...</div>
-          ) : data.botgo.length === 0 ? (
-            <div className={styles.emptyState}>No battles concluded yet. Command your rovers!</div>
+          {loading && data.wallbot.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING...</div>
+          ) : data.wallbot.length === 0 ? (
+            <div className={styles.emptyState}>No matches yet. Block your way!</div>
           ) : (
             <div className={styles.tableList}>
-              {data.botgo.map((score, index) => (
+              {data.wallbot.map((score, index) => (
                 <div key={index} className={styles.row}>
                   <span className={`${styles.rank} ${getRankStyle(index)}`}>
                     {getRankBadge(index)}
                   </span>
                   <span className={styles.playerName}>
-                    <span style={{ color: 'var(--robot-red)', fontWeight: 'bold' }}>{score.winnerName}</span>
-                    <span style={{ color: 'var(--border-comic)', fontSize: '0.8rem', margin: '0 6px', fontWeight: 'bold' }}>DEF.</span>
-                    <span style={{ color: '#4b5563', fontWeight: 'bold' }}>{score.loserName}</span>
+                    <span style={{ color: '#4db89a', fontWeight: 'bold' }}>{score.winnerName}</span>
+                    <span style={{ color: 'var(--border-comic)', fontSize: '0.7rem', margin: '0 4px', fontWeight: 'bold' }}>VS</span>
+                    <span style={{ color: '#3a7bbf', fontWeight: 'bold' }}>{score.loserName}</span>
                   </span>
                   <div className={styles.statsGrid}>
-                    <span className={styles.statVal} style={{ color: 'var(--robot-blue)' }}>{score.turns}</span>
+                    <span className={styles.statVal} style={{ color: 'var(--comic-yellow-dark)' }}>{score.turns}</span>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+
+        {/* 3. Mars Trials Standings */}
+        <div className={`${styles.column} ${styles.marsCol}`}>
+          <div className={styles.colHeader}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--border-comic)" strokeWidth="2.5">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              <path d="M2 12h20"/>
+            </svg>
+            <h2 className={`${styles.colTitle} ${styles.marsTitle}`}>Mars Trials</h2>
+          </div>
+
+          <div className={styles.tableHeader}>
+            <span style={{ width: '75px' }}>Rank</span>
+            <span style={{ flex: 1 }}>Winner VS Loser</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>Terr%</span>
+          </div>
+
+          {loading && data.mars.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING...</div>
+          ) : data.mars.length === 0 ? (
+            <div className={styles.emptyState}>No battles yet. Paint the sand!</div>
+          ) : (
+            <div className={styles.tableList}>
+              {data.mars.map((score, index) => (
+                <div key={index} className={styles.row}>
+                  <span className={`${styles.rank} ${getRankStyle(index)}`}>
+                    {getRankBadge(index)}
+                  </span>
+                  <span className={styles.playerName}>
+                    <span style={{ color: '#ff4757', fontWeight: 'bold' }}>{score.winnerName}</span>
+                    <span style={{ color: 'var(--border-comic)', fontSize: '0.7rem', margin: '0 4px', fontWeight: 'bold' }}>VS</span>
+                    <span style={{ color: '#00f2fe', fontWeight: 'bold' }}>{score.loserName}</span>
+                  </span>
+                  <div className={styles.statsGrid}>
+                    <span className={styles.statVal} style={{ color: '#ff4757' }}>{score.score}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 4. Snake Arena Standings */}
+        <div className={`${styles.column} ${styles.snakeCol}`}>
+          <div className={styles.colHeader}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--border-comic)" strokeWidth="2.5">
+              <path d="M8.3 10a3.5 3.5 0 0 1 5.4 0l3 3.5a3.5 3.5 0 0 0 5.4 0M3 13.5l3-3.5a3.5 3.5 0 0 1 5.4 0"/>
+              <circle cx="21" cy="6" r="2"/>
+            </svg>
+            <h2 className={`${styles.colTitle} ${styles.snakeTitle}`}>Snake Arena</h2>
+          </div>
+
+          <div className={styles.tableHeader}>
+            <span style={{ width: '75px' }}>Rank</span>
+            <span style={{ flex: 1 }}>Pilot Name</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>Score</span>
+          </div>
+
+          {loading && data.snake.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--border-comic)', fontWeight: 'bold' }}>LOADING...</div>
+          ) : data.snake.length === 0 ? (
+            <div className={styles.emptyState}>No matches yet. Grow your tail!</div>
+          ) : (
+            <div className={styles.tableList}>
+              {data.snake.map((score, index) => (
+                <div key={index} className={styles.row}>
+                  <span className={`${styles.rank} ${getRankStyle(index)}`}>
+                    {getRankBadge(index)}
+                  </span>
+                  <span className={styles.playerName}>{score.winnerName}</span>
+                  <div className={styles.statsGrid}>
+                    <span className={styles.statVal} style={{ color: 'var(--pixel-grass)' }}>{score.score}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
       </div>
 
-      <footer style={{ marginTop: '50px', zIndex: 10, display: 'flex', gap: '20px' }}>
+      <footer style={{ marginTop: '40px', zIndex: 10, display: 'flex', gap: '20px' }}>
         <Link 
           href="/" 
           className={styles.backBtn} 

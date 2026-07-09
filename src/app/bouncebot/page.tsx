@@ -125,10 +125,10 @@ export default function BounceBotGame() {
     if (isSandbox) {
       // Sandbox room borders and simple platforms
       platforms.current = [
-        { x: 0, y: 550, width: 800, height: 50, color: 'var(--pixel-grass)' }, // Floor
-        { x: 0, y: 0, width: 800, height: 20, color: 'var(--pixel-wood)' }, // Ceiling
-        { x: 0, y: 0, width: 20, height: 600, color: 'var(--pixel-wood)' }, // Left wall
-        { x: 780, y: 0, width: 20, height: 600, color: 'var(--pixel-wood)' }, // Right wall
+        { x: 0, y: 550, width: 800, height: 50, color: '#1c1a30' }, // Floor
+        { x: 0, y: 0, width: 800, height: 20, color: '#1c1a30' }, // Ceiling
+        { x: 0, y: 0, width: 20, height: 600, color: '#1c1a30' }, // Left wall
+        { x: 780, y: 0, width: 20, height: 600, color: '#1c1a30' }, // Right wall
         
         { x: 200, y: 410, width: 120, height: 20, color: '#ffb347' },
         { x: 450, y: 320, width: 120, height: 20, color: '#ffb347' },
@@ -145,14 +145,14 @@ export default function BounceBotGame() {
 
       // Re-balanced course layout
       platforms.current = [
-        { x: 0, y: 530, width: 500, height: 70, color: 'var(--pixel-grass)' },
-        { x: 600, y: 530, width: 400, height: 70, color: 'var(--pixel-grass)' },
-        { x: 1200, y: 530, width: 500, height: 70, color: 'var(--pixel-grass)' },
-        { x: 1800, y: 530, width: 600, height: 70, color: 'var(--pixel-grass)' },
-        { x: 2800, y: 500, width: 400, height: 100, color: 'var(--pixel-grass)' },
+        { x: 0, y: 530, width: 500, height: 70, color: '#1c1a30' },
+        { x: 600, y: 530, width: 400, height: 70, color: '#1c1a30' },
+        { x: 1200, y: 530, width: 500, height: 70, color: '#1c1a30' },
+        { x: 1800, y: 530, width: 600, height: 70, color: '#1c1a30' },
+        { x: 2800, y: 500, width: 400, height: 100, color: '#1c1a30' },
 
         // Ceiling spikes cover
-        { x: 0, y: 0, width: 3200, height: 30, color: '#2c3e50' },
+        { x: 0, y: 0, width: 3200, height: 30, color: '#1c1a30' },
 
         { x: 250, y: 440, width: 120, height: 20, color: '#f39c12', type: 'static' },
         { x: 420, y: 360, width: 100, height: 20, color: '#e74c3c', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
@@ -293,10 +293,9 @@ export default function BounceBotGame() {
       // Smooth horizontal velocity (inertia)
       p.vx += (targetVx - p.vx) * 0.15;
 
-      // --- PLAYER 2: Overhauled Vertical Thrusters (8 and 2 keys) ---
-      // Allows full screen traversal flight instead of restricted jumps
-      const isUpPressed = keys.current['8'] || keys.current['Numpad8'] || keys.current['ArrowUp'];
-      const isDownPressed = keys.current['2'] || keys.current['Numpad2'] || keys.current['ArrowDown'];
+      // --- PLAYER 2: Vertical Thrusters (J & L, or 8 & 2, or Arrow keys) ---
+      const isUpPressed = keys.current['j'] || keys.current['KeyJ'] || keys.current['8'] || keys.current['Numpad8'] || keys.current['ArrowUp'] || keys.current['w'] || keys.current['KeyW'];
+      const isDownPressed = keys.current['l'] || keys.current['KeyL'] || keys.current['2'] || keys.current['Numpad2'] || keys.current['ArrowDown'] || keys.current['s'] || keys.current['KeyS'];
 
       // True gravity acceleration (falls faster and faster if no thruster is applied)
       p.vy += 0.38;
@@ -420,7 +419,7 @@ export default function BounceBotGame() {
             if (platform.type === 'fake') {
               platform.isCollapsed = true;
               showMessage("LOL!", platform.x + 30, platform.y - 20);
-              createExplosion(platform.x + platform.width / 2, platform.y + platform.height / 2, 'var(--pixel-pink)');
+              createExplosion(platform.x + platform.width / 2, platform.y + platform.height / 2, '#ff6b81');
               SoundFX.playCrash();
             }
           } else if (minOverlap === overlapBottom && p.vy <= 0) {
@@ -550,7 +549,7 @@ export default function BounceBotGame() {
 
     // Instant Respawn with zero overlays, delays, or locks
     const triggerDeath = () => {
-      createExplosion(drone.current.x, drone.current.y, 'var(--robot-red)');
+      createExplosion(drone.current.x, drone.current.y, '#ff4757');
       SoundFX.playCrash();
       
       // Increment deaths
@@ -605,7 +604,7 @@ export default function BounceBotGame() {
           vx: -2 + Math.random() * 4,
           vy: Math.random() * 2,
           radius: 2 + Math.random() * 2,
-          color: '#e2e8f0',
+          color: '#8de5b0',
           alpha: 0.8,
           decay: 0.05
         });
@@ -626,101 +625,112 @@ export default function BounceBotGame() {
       ctx.save();
       ctx.translate(-cameraX.current, 0);
 
-      // --- Draw Level background ---
+      // --- Draw Level background (Sleek Mars/Lavender Outfit theme from index.html) ---
       if (gameState === 'PLAYING') {
-        // Sky Gradient (Bright, sunny blue-to-yellow comic sky)
+        // Lavender-peach sky gradient
         const bgGrad = ctx.createLinearGradient(cameraX.current, 0, cameraX.current + VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        bgGrad.addColorStop(0, '#70a1ff'); // Bright sky blue
-        bgGrad.addColorStop(0.7, '#a0c4ff'); // Bubbly pastel blue
-        bgGrad.addColorStop(1, '#fff9db'); // Sunny cream yellow glow
+        bgGrad.addColorStop(0, '#c8c5e0'); 
+        bgGrad.addColorStop(0.5, '#e1d2eb');
+        bgGrad.addColorStop(1, '#ffe6c8');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(cameraX.current, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
-        // Parallax Mountains 15% speed (poppy teal)
-        ctx.fillStyle = '#45aaf2';
-        ctx.globalAlpha = 0.4;
-        ctx.beginPath();
-        ctx.moveTo(cameraX.current, VIEWPORT_HEIGHT);
-        for (let mx = cameraX.current; mx <= cameraX.current + VIEWPORT_WIDTH + 10; mx += 15) {
-          const relativeX = mx - cameraX.current * 0.15;
-          const my = 400 + Math.sin(relativeX * 0.003) * 60 + Math.cos(relativeX * 0.01) * 20;
-          ctx.lineTo(mx, my);
-        }
-        ctx.lineTo(cameraX.current + VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        ctx.fill();
-
-        // Parallax Mountains 25% speed (deep teal blue)
-        ctx.fillStyle = '#2d98da';
-        ctx.globalAlpha = 0.55;
-        ctx.beginPath();
-        ctx.moveTo(cameraX.current, VIEWPORT_HEIGHT);
-        for (let mx = cameraX.current; mx <= cameraX.current + VIEWPORT_WIDTH + 10; mx += 15) {
-          const relativeX = mx - cameraX.current * 0.25;
-          const my = 460 + Math.sin(relativeX * 0.006 + 2) * 40 + Math.cos(relativeX * 0.015) * 10;
-          ctx.lineTo(mx, my);
-        }
-        ctx.lineTo(cameraX.current + VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        ctx.fill();
-        ctx.globalAlpha = 1.0;
-
-        // Clouds 40% speed
-        ctx.fillStyle = '#ffffff';
-        const cloudOffset = cameraX.current * 0.4;
-        for (let cx = 100; cx < LEVEL_WIDTH; cx += 450) {
-          const screenCX = cx - cloudOffset;
-          if (screenCX > -100 && screenCX < VIEWPORT_WIDTH + 100) {
+        // Parallax dust layers (Outfit style)
+        const drawDust = (scrollX: number, sizeScale: number, spacing: number, h: number, color: string) => {
+          ctx.save(); ctx.fillStyle = color;
+          const baseY = VIEWPORT_HEIGHT - h * 0.8;
+          const count = Math.ceil(VIEWPORT_WIDTH / spacing) + 2;
+          const offset = ((scrollX % spacing) + spacing) % spacing;
+          for (let i = 0; i < count; i++) {
+            const x = i * spacing - offset + cameraX.current;
+            const w = spacing * (0.3 + 0.4 * Math.abs(Math.sin(i * 1.7)));
             ctx.beginPath();
-            ctx.arc(cameraX.current + screenCX, 100, 20, 0, Math.PI * 2);
-            ctx.arc(cameraX.current + screenCX + 15, 88, 26, 0, Math.PI * 2);
-            ctx.arc(cameraX.current + screenCX + 35, 100, 18, 0, Math.PI * 2);
+            ctx.ellipse(x, baseY, w * sizeScale * 40, h, 0, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.restore();
+        };
+
+        // Draw parallax dust ridges
+        drawDust(cameraX.current * 0.08, 0.06, 80,  16, 'rgba(200,150,120,.09)');
+        drawDust(cameraX.current * 0.18, 0.10, 50,  11, 'rgba(190,140,110,.07)');
+        drawDust(cameraX.current * 0.35, 0.14, 30,   8, 'rgba(180,130,100,.06)');
+
+        // Draw camera grid lines
+        ctx.save();
+        ctx.strokeStyle = 'rgba(150,130,180,.12)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        const offX = cameraX.current % 40;
+        for (let x = -offX + cameraX.current; x <= cameraX.current + VIEWPORT_WIDTH; x += 40) {
+          ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, VIEWPORT_HEIGHT);
         }
+        for (let y = 0; y <= VIEWPORT_HEIGHT; y += 40) {
+          ctx.moveTo(cameraX.current, y + 0.5); ctx.lineTo(cameraX.current + VIEWPORT_WIDTH, y + 0.5);
+        }
+        ctx.stroke(); ctx.restore();
+
       } else {
         // Sandbox background
-        ctx.fillStyle = '#e0ecff';
+        ctx.fillStyle = '#c8c5e0';
         ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+        
+        ctx.save();
+        ctx.strokeStyle = 'rgba(150,130,180,.12)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= VIEWPORT_WIDTH; x += 40) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, VIEWPORT_HEIGHT); }
+        for (let y = 0; y <= VIEWPORT_HEIGHT; y += 40) { ctx.moveTo(0, y + 0.5); ctx.lineTo(VIEWPORT_WIDTH, y + 0.5); }
+        ctx.stroke(); ctx.restore();
       }
 
-      // --- Draw Platforms with Grass & Soil Textures ---
-      platforms.current.forEach(plat => {
+      // --- Draw Platforms with index.html Dark Hatching Style ---
+      const drawHatchedPlatform = (plat: Platform) => {
         if (plat.isCollapsed) return;
 
-        // Draw Soil/Body block (sandy orange-brown cartoon dirt)
-        ctx.fillStyle = '#fdba74';
+        // Base dark border fill
+        ctx.fillStyle = '#1c1a30';
         ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
 
-        // Soil texture
-        ctx.fillStyle = '#f97316';
-        for (let sx = plat.x + 8; sx < plat.x + plat.width; sx += 20) {
-          for (let sy = plat.y + 8; sy < plat.y + plat.height; sy += 15) {
-            if ((Math.floor(sx + sy) % 3) === 0) {
-              ctx.fillRect(sx, sy, 5, 4);
-            }
-          }
+        // Inner dark purple core
+        ctx.fillStyle = '#222040';
+        ctx.fillRect(plat.x + 4, plat.y + 4, plat.width - 8, plat.height - 8);
+
+        // Hatching lines inside core
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plat.x + 4, plat.y + 4, plat.width - 8, plat.height - 8);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255,220,80,.05)';
+        ctx.lineWidth = 3;
+        for (let d = -40; d < plat.width + 40; d += 10) {
+          ctx.beginPath();
+          ctx.moveTo(plat.x + 4 + d, plat.y + 4);
+          ctx.lineTo(plat.x + 4 + d + 40, plat.y + 4 + 40);
+          ctx.stroke();
         }
+        ctx.restore();
 
-        // Draw Grass top plate
-        ctx.fillStyle = 'var(--pixel-grass)';
-        ctx.fillRect(plat.x, plat.y, plat.width, 8);
+        // Stroke border
+        ctx.strokeStyle = 'rgba(245,220,70,.18)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(plat.x + 0.5, plat.y + 0.5, plat.width - 1, plat.height - 1);
 
-        // Grass blades
-        ctx.fillStyle = 'var(--pixel-grass-dark)';
-        for (let gx = plat.x + 4; gx < plat.x + plat.width; gx += 8) {
-          ctx.fillRect(gx, plat.y + 4, 2, 4);
-        }
+        // Gold glowing top cap
+        ctx.save();
+        ctx.shadowColor = '#f5e060';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#f5e060';
+        ctx.fillRect(plat.x, plat.y, plat.width, 3);
+        ctx.restore();
 
-        // Thick black comic outlines
-        ctx.strokeStyle = 'var(--border-comic)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(plat.x, plat.y, plat.width, plat.height);
+        // Top glow fill
+        const tg = ctx.createLinearGradient(plat.x, plat.y + 3, plat.x, plat.y + 14);
+        tg.addColorStop(0, 'rgba(245,224,96,.12)');
+        tg.addColorStop(1, 'rgba(245,224,96,0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(plat.x, plat.y + 3, plat.width, 11);
+      };
 
-        if (plat.type === 'jump-pad') {
-          ctx.fillStyle = '#ffd166';
-          ctx.fillRect(plat.x + 5, plat.y + 8, 10, 12);
-          ctx.fillRect(plat.x + plat.width - 15, plat.y + 8, 10, 12);
-        }
-      });
+      platforms.current.forEach(drawHatchedPlatform);
 
       // --- Draw Checkpoints (Chibi robot pylons) ---
       if (gameState === 'PLAYING') {
@@ -728,10 +738,10 @@ export default function BounceBotGame() {
           const reached = cp.reached;
           
           // Draw metallic pole
-          ctx.fillStyle = '#2c3e50';
+          ctx.fillStyle = '#222040';
           ctx.fillRect(cp.x - 3, cp.y - 40, 6, 40);
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(245,220,70,.3)';
+          ctx.lineWidth = 2;
           ctx.strokeRect(cp.x - 3, cp.y - 40, 6, 40);
 
           // Draw base
@@ -761,13 +771,12 @@ export default function BounceBotGame() {
           ctx.stroke();
           ctx.shadowBlur = 0;
 
-          // Draw tiny chibi face on checkpoint bulb!
+          // Tiny faces
           ctx.fillStyle = 'var(--border-comic)';
           ctx.beginPath();
           ctx.arc(cp.x - 3, cp.y - 46, 1.5, 0, Math.PI * 2);
           ctx.arc(cp.x + 3, cp.y - 46, 1.5, 0, Math.PI * 2);
           ctx.fill();
-          
           ctx.strokeStyle = 'var(--border-comic)';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -779,15 +788,15 @@ export default function BounceBotGame() {
       // --- Draw Popup Wall ---
       if (gameState === 'PLAYING' && popupWall.current.active) {
         const wall = popupWall.current;
-        ctx.fillStyle = '#fcd34d'; // Bright comic yellow wall
+        ctx.fillStyle = '#1c1a30';
         ctx.fillRect(wall.x, wall.currentY, wall.width, wall.height);
         
-        ctx.strokeStyle = 'var(--border-comic)';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(245,220,70,.3)';
+        ctx.lineWidth = 3;
         ctx.strokeRect(wall.x, wall.currentY, wall.width, wall.height);
 
-        // Ink stripes
-        ctx.fillStyle = 'var(--border-comic)';
+        // Warning lines
+        ctx.fillStyle = '#ffaa44';
         for (let wy = wall.currentY + 10; wy < wall.currentY + wall.height - 10; wy += 25) {
           ctx.beginPath();
           ctx.moveTo(wall.x + 4, wy);
@@ -824,7 +833,6 @@ export default function BounceBotGame() {
           }
           ctx.closePath();
 
-          // Alternating red and white hazard stripes for chibi theme!
           ctx.fillStyle = (i % 2 === 0) ? '#ff4757' : '#ffffff';
           ctx.fill();
 
@@ -1003,20 +1011,20 @@ export default function BounceBotGame() {
       ctx.restore();
 
       if (gameState === 'SANDBOX') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.fillRect(10, 30, 260, 100);
         ctx.strokeStyle = 'var(--border-comic)';
         ctx.lineWidth = 3;
         ctx.strokeRect(10, 30, 260, 100);
 
         ctx.fillStyle = 'var(--border-comic)';
-        ctx.font = '10px var(--font-pixel)';
+        ctx.font = '9px var(--font-pixel)';
         ctx.fillText("SANDBOX ROOM: PRACTICE AREA", 20, 50);
         
-        ctx.font = '9px var(--font-pixel)';
+        ctx.font = '9px var(--font-cartoon)';
         ctx.fillStyle = 'var(--border-comic)';
         ctx.fillText("PLAYER 1: 'A' & 'D' (Steer)", 20, 75);
-        ctx.fillText("PLAYER 2: '8' & '2' (Thrust)", 20, 95);
+        ctx.fillText("PLAYER 2: 'J' & 'L' (Thrust)", 20, 95);
         ctx.fillText("          Or Arrow keys Up/Down", 20, 110);
       }
     };
@@ -1144,7 +1152,7 @@ export default function BounceBotGame() {
                   </div>
 
                   <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={{ fontSize: '0.85rem', color: 'var(--pixel-pink)', fontWeight: 'bold' }}>P2 NAME (8 & 2):</label>
+                    <label style={{ fontSize: '0.85rem', color: 'var(--pixel-pink)', fontWeight: 'bold' }}>P2 NAME (J & L):</label>
                     <input
                       type="text"
                       placeholder="PLAYER 2"
@@ -1164,7 +1172,7 @@ export default function BounceBotGame() {
                   </div>
                   <div className={`${styles.controlCard} ${styles.playerColor2}`} style={{ padding: '12px' }}>
                     <span style={{ fontSize: '0.75rem', color: 'var(--pixel-pink)', fontWeight: 'bold' }}>P2 controls vertical flight</span>
-                    <div className={styles.keyContainer} style={{ marginTop: '6px' }}><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>8</div><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>2</div></div>
+                    <div className={styles.keyContainer} style={{ marginTop: '6px' }}><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>J</div><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>L</div></div>
                   </div>
                 </div>
 

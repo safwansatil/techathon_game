@@ -75,14 +75,34 @@
   background: #b3d1ff;
 }
 
-.botgoCard {
+.wallbotCard {
   background: #ffadad; /* Bright pastel pink */
 }
 
-.botgoCard:hover {
+.wallbotCard:hover {
   transform: translate(4px, 4px);
   box-shadow: 4px 4px 0px var(--border-comic);
   background: #ffc2c2;
+}
+
+.marsCard {
+  background: #ffe3c8; /* Warm peach */
+}
+
+.marsCard:hover {
+  transform: translate(4px, 4px);
+  box-shadow: 4px 4px 0px var(--border-comic);
+  background: #ffe9d6;
+}
+
+.snakeCard {
+  background: #e8cbf5; /* Pastel lilac/purple */
+}
+
+.snakeCard:hover {
+  transform: translate(4px, 4px);
+  box-shadow: 4px 4px 0px var(--border-comic);
+  background: #eed5fa;
 }
 
 .cardGlow {
@@ -112,9 +132,19 @@
   color: var(--border-comic);
 }
 
-.botgoTag {
+.wallbotTag {
   background: #06d6a0;
   color: var(--border-comic);
+}
+
+.marsTag {
+  background: #ff4757;
+  color: white;
+}
+
+.snakeTag {
+  background: #a55eed;
+  color: white;
 }
 
 .gameTitle {
@@ -131,10 +161,21 @@
   font-size: 1.8rem;
 }
 
-.botgoTitle {
+.wallbotTitle {
   font-family: var(--font-cartoon);
   font-weight: 800;
   letter-spacing: 0.5px;
+}
+
+.marsTitle {
+  font-family: var(--font-cartoon);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.snakeTitle {
+  font-family: var(--font-pixel);
+  font-size: 1.6rem;
 }
 
 .gameDesc {
@@ -161,11 +202,62 @@
 }
 
 .bouncebotVisual {
-  background: #fff;
+  background: #fff5eb;
 }
 
-.botgoVisual {
-  background: #fff;
+.wallbotVisual {
+  background: #fdf6ec;
+}
+
+.marsVisual {
+  background: #fff9e6;
+}
+
+.marsSticker {
+  width: 45px;
+  height: 45px;
+  background: #ff4757;
+  border-radius: 50%;
+  border: 4px solid var(--border-comic);
+  position: relative;
+  box-shadow: 3px 3px 0 var(--border-comic);
+}
+
+.marsSticker::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 10px;
+  background: #ffa502;
+  border-radius: 50%;
+  border: 3.5px solid var(--border-comic);
+  top: 10px;
+  left: 10px;
+}
+
+.snakeVisual {
+  background: #faf0fc;
+}
+
+.snakeSticker {
+  width: 50px;
+  height: 25px;
+  background: #00ff66;
+  border: 4px solid var(--border-comic);
+  border-radius: 6px;
+  position: relative;
+  box-shadow: 3px 3px 0 var(--border-comic);
+}
+
+.snakeSticker::before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 50%;
+  top: 4px;
+  left: 6px;
 }
 
 .launchButton {
@@ -191,14 +283,34 @@
   background: #ffe099;
 }
 
-.botgoBtn {
+.wallbotBtn {
   background: #06d6a0;
   color: white;
   -webkit-text-stroke: 1px var(--border-comic);
 }
 
-.botgoCard:hover .botgoBtn {
+.wallbotCard:hover .wallbotBtn {
   background: #24e5b3;
+}
+
+.marsBtn {
+  background: #ff4757;
+  color: white;
+  -webkit-text-stroke: 0.5px var(--border-comic);
+}
+
+.marsCard:hover .marsBtn {
+  background: #ff6b81;
+}
+
+.snakeBtn {
+  background: #a55eed;
+  color: white;
+  -webkit-text-stroke: 0.5px var(--border-comic);
+}
+
+.snakeCard:hover .snakeBtn {
+  background: #b57bf2;
 }
 
 .footer {

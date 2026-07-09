@@ -1,0 +1,347 @@
+.container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--font-cartoon);
+  background: radial-gradient(circle, #ffe3c8 0%, #ffd0a0 100%); /* Warm peach/orange Astroneer sky */
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 1;
+}
+
+.uiOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.titleArea {
+  pointer-events: none;
+  text-align: center;
+  padding-top: 15px;
+  line-height: 1;
+}
+
+.gameTitle {
+  font-family: var(--font-cartoon);
+  font-size: clamp(1.4rem, 3.2vw, 2.5rem);
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+  letter-spacing: 0.5px;
+}
+
+.gameSubtitle {
+  font-size: clamp(0.55rem, 1.1vw, 0.85rem);
+  color: var(--border-comic);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-top: 4px;
+  background: rgba(255,255,255,0.7);
+  border: 2px solid var(--border-comic);
+  border-radius: 6px;
+  padding: 2px 8px;
+  display: inline-block;
+}
+
+/* Dashboard HUD */
+.dashboard {
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(840px, 94vw);
+  margin-top: 10px;
+  padding: 10px 24px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 4px solid var(--border-comic);
+  border-radius: 24px;
+  box-shadow: 4px 4px 0 var(--border-comic);
+}
+
+.teamScore {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.teamRovers {
+  align-items: flex-start;
+  color: #ff4757; /* Team Rover Red */
+}
+
+.teamDrones {
+  align-items: flex-end;
+  color: #00f2fe; /* Team Drone Cyan */
+}
+
+.teamName {
+  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teamPercentage {
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  font-weight: 900;
+  -webkit-text-stroke: 1.5px var(--border-comic);
+  text-shadow: 2px 2px 0 var(--border-comic);
+  margin-top: 2px;
+}
+
+.timerContainer {
+  flex: 1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.timerVal {
+  background: #000;
+  color: #ff4757;
+  border: 3px solid var(--border-comic);
+  padding: 4px 18px;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: clamp(1.2rem, 2.2vw, 1.9rem);
+  box-shadow: 3px 3px 0 var(--border-comic);
+  text-shadow: 0 0 5px #ff4757;
+}
+
+.lobbySubtext {
+  font-size: 11px;
+  color: #7f8c8d;
+  margin-top: 3px;
+  font-weight: bold;
+}
+
+/* Back button */
+.backBtn {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  background: rgba(255,255,255,0.95);
+  border: 3px solid var(--border-comic);
+  color: var(--border-comic);
+  padding: 7px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--comic-shadow);
+  transition: all 0.1s ease;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  text-decoration: none;
+}
+
+.backBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: var(--comic-shadow-hover);
+}
+
+.backBtn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* Modals and forms */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 245, 235, 0.95); /* Bright peach */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  z-index: 100;
+  pointer-events: auto;
+}
+
+.overlayTitle {
+  font-size: clamp(1.2rem, 2.8vw, 2.2rem);
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 2.5px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+  margin-bottom: 20px;
+}
+
+.scoreForm {
+  background: white;
+  border: 4px solid var(--border-comic);
+  padding: clamp(20px, 3vw, 35px);
+  border-radius: 28px;
+  width: 100%;
+  max-width: min(600px, 94vw);
+  text-align: center;
+  box-shadow: var(--comic-shadow-large);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.teamSetupBox {
+  display: flex;
+  gap: 20px;
+  width: 100%;
+}
+
+.teamColumn {
+  flex: 1;
+  background: #fdfefe;
+  border: 3px solid var(--border-comic);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.roversCol {
+  background: #fff5f5;
+  border-color: #ff4757;
+}
+
+.dronesCol {
+  background: #f0fdff;
+  border-color: #00f2fe;
+}
+
+.teamColHeader {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.inputName {
+  background: #f8f9fa;
+  border: 3px solid var(--border-comic);
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--border-comic);
+  font-size: 13px;
+  font-weight: bold;
+  outline: none;
+  font-family: var(--font-cartoon);
+  width: 100%;
+  pointer-events: auto;
+  text-align: center;
+}
+
+.inputName:focus {
+  background: #fff;
+  border-color: var(--border-comic);
+}
+
+.instructions {
+  color: var(--border-comic);
+  font-weight: 600;
+  font-size: clamp(0.75rem, 1.2vw, 0.9rem);
+  line-height: 1.4;
+  margin: 5px 0;
+}
+
+.startButton {
+  background: var(--comic-yellow);
+  color: var(--border-comic);
+  border: 4px solid var(--border-comic);
+  box-shadow: var(--comic-shadow);
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  font-weight: 900;
+  padding: 12px 30px;
+  cursor: pointer;
+  transition: all 0.1s ease;
+  border-radius: 14px;
+  pointer-events: auto;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.startButton:hover {
+  transform: translate(2px, 2px);
+  box-shadow: var(--comic-shadow-hover);
+}
+
+.startButton:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* Control Guides */
+.controlRow {
+  display: flex;
+  font-size: 10px;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px dashed rgba(20,23,29,0.15);
+  padding-bottom: 4px;
+}
+
+.controlRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.keyCap {
+  background: white;
+  border: 2px solid var(--border-comic);
+  border-bottom-width: 4px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-weight: 900;
+  font-size: 9px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  color: var(--border-comic);
+}
+
+.neutral {
+  color: var(--border-comic);
+}
+
+.winningTeamName {
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  font-weight: 900;
+  -webkit-text-stroke: 2px var(--border-comic);
+  text-shadow: 4px 4px 0 var(--border-comic);
+  margin-bottom: 10px;
+}
+
+.victorySubtext {
+  font-size: 13px;
+  color: var(--border-comic);
+  font-weight: bold;
+  margin-bottom: 12px;
+}
