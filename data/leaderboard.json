@@ -17,6 +17,12 @@
       "time": 23.4,
       "deaths": 0,
       "timestamp": "2026-07-09T10:39:24.145Z"
+    },
+    {
+      "name": "SFD & ASF",
+      "time": 32.51,
+      "deaths": 0,
+      "timestamp": "2026-07-09T17:38:25.701Z"
     }
   ],
   "wallbot": [
@@ -43,14 +49,6 @@
       "loserName": "SIR RUSTY",
       "turns": 22,
       "timestamp": "2026-07-09T13:59:30.665Z"
-    }
-  ],
-  "mars": [
-    {
-      "winnerName": "ASFDA & ASFDASF",
-      "loserName": "ASFDSAF & ASFDASDSDF",
-      "score": 21,
-      "timestamp": "2026-07-09T09:41:27.350Z"
     }
   ],
   "mars": [
@@ -167,6 +165,12 @@
       "loserName": "ROVER A & ROVER B",
       "score": 22,
       "timestamp": "2026-07-09T13:05:29.277Z"
+    },
+    {
+      "winnerName": "SFAD & SAF",
+      "loserName": "JLLIU & UDIFALSH",
+      "score": 53,
+      "timestamp": "2026-07-09T18:41:48.490Z"
     }
   ],
   "snake": []

@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function FullscreenHandler() {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -40,6 +42,10 @@ export default function FullscreenHandler() {
       });
     }
   };
+
+  if (pathname === '/leaderboard') {
+    return null;
+  }
 
   return (
     <button

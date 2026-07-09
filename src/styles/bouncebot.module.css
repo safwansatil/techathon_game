@@ -1,86 +1,90 @@
-/* ─── Root game shell: fills the entire viewport ─── */
+/* ─── Root Container: fills the entire viewport ─── */
 .container {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  font-family: var(--font-cartoon);
+  font-family: var(--font-body);
+  background-color: var(--bg-comic);
 }
 
-/* ─── Canvas: layer 1 — sits at the very bottom of the stack ─── */
+/* ─── Canvas elements ─── */
 .canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  display: block;
-  z-index: 1;
-}
-
-/* ─── Master UI overlay: layer 2 — transparent pass-through shell ─── */
-/* pointer-events: none lets clicks fall through to the canvas.        */
-/* Interactive children must opt back in with pointer-events: auto.   */
-.uiOverlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
-  pointer-events: none;
+  display: block;
+  z-index: 1;
+}
+
+.canvasContainer {
+  position: relative;
+  width: 800px;
+  height: 600px;
+  border: 4px solid var(--border-comic);
+  border-radius: 16px;
+  background-color: #000;
+  box-shadow: var(--comic-shadow-large);
+  overflow: hidden;
+}
+
+.gameWrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  gap: 15px;
 }
 
-/* ─── Top strip: title + subtitle anchored to top-center ─── */
+/* ─── Top Heading strip ─── */
 .titleArea {
-  pointer-events: none;
   text-align: center;
-  padding-top: 18px;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .gameTitle {
-  font-family: var(--font-pixel);
-  font-size: clamp(1.1rem, 2.5vw, 2rem);
-  color: #fff;
-  -webkit-text-stroke: 2px var(--border-comic);
-  text-shadow: 3px 3px 0px var(--border-comic);
+  font-family: var(--font-cartoon);
+  font-size: 3rem;
+  color: var(--comic-yellow);
+  -webkit-text-stroke: 3px var(--border-comic);
+  text-shadow: 4px 4px 0px var(--border-comic);
+  text-transform: lowercase;
 }
 
 .gameSubtitle {
-  font-size: clamp(0.55rem, 1.1vw, 0.85rem);
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
   color: var(--border-comic);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-top: 4px;
-  background: rgba(255,255,255,0.55);
+  background: #ffffff;
+  border: 2px solid var(--border-comic);
   border-radius: 6px;
-  padding: 2px 8px;
+  padding: 4px 10px;
   display: inline-block;
+  margin-top: 5px;
+  font-weight: bold;
 }
 
 /* ─── HUD bar: floats just below the title strip ─── */
 .hud {
-  pointer-events: none;
   display: flex;
   justify-content: center;
-  gap: clamp(16px, 3vw, 48px);
-  margin-top: 10px;
+  gap: 30px;
   padding: 8px 24px;
-  background: rgba(255, 255, 255, 0.82);
+  background: #ffffff;
   border: 3px solid var(--border-comic);
-  border-radius: 20px;
+  border-radius: 12px;
   font-family: var(--font-pixel);
-  font-size: clamp(0.5rem, 1vw, 0.72rem);
+  font-size: 0.75rem;
   color: var(--border-comic);
   align-items: center;
-  box-shadow: 3px 3px 0 rgba(20,23,29,0.18);
-  backdrop-filter: blur(4px);
+  box-shadow: var(--comic-shadow);
+  z-index: 5;
 }
 
 .hudItem {
@@ -94,18 +98,19 @@
   color: var(--comic-blue-dark);
 }
 
-/* ─── Back button: fixed top-left, always interactive ─── */
+/* ─── Back button ─── */
 .backBtn {
   position: fixed;
   top: 16px;
   left: 16px;
-  background: rgba(255,255,255,0.92);
+  background: #ffffff;
   border: 3px solid var(--border-comic);
   color: var(--border-comic);
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 0.8rem;
   font-weight: 700;
+  font-family: var(--font-pixel);
   cursor: pointer;
   box-shadow: var(--comic-shadow);
   transition: all 0.1s ease;
@@ -113,8 +118,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  pointer-events: auto;
-  backdrop-filter: blur(4px);
   text-decoration: none;
 }
 
@@ -128,86 +131,154 @@
   box-shadow: none;
 }
 
-/* ─── Full-canvas modal overlay (lobby / victory screens) ─── */
-/* pointer-events: auto so the form is fully interactive.      */
+/* ─── Marvel Comic-Style Timer Starburst Badge ─── */
+.comicTimer {
+  position: absolute;
+  top: 40px;
+  right: 40px;
+  background: #ffd32c; /* Vibrant comic yellow */
+  border: 4px solid #000000;
+  padding: 10px 18px;
+  border-radius: 8px;
+  box-shadow: 6px 6px 0px #ff3f34; /* Loud red drop shadow */
+  transform: rotate(-5deg);
+  z-index: 10;
+  text-align: center;
+  min-width: 120px;
+  transition: all 0.2s ease;
+}
+
+.comicTimerLabel {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  color: #000000;
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.comicTimerValue {
+  font-family: var(--font-cartoon);
+  font-size: 2.2rem;
+  color: #000000;
+  line-height: 1;
+}
+
+@keyframes timerPulse {
+  0% { transform: scale(1) rotate(-5deg); }
+  50% { transform: scale(1.1) rotate(-8deg); background: #ff3f34; box-shadow: 6px 6px 0px #000000; }
+  100% { transform: scale(1) rotate(-5deg); }
+}
+
+.timerWarning {
+  animation: timerPulse 0.4s infinite;
+}
+
+/* ─── Full-canvas Overlay ─── */
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.85);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 30px;
-  text-align: center;
+  padding: 20px;
   z-index: 100;
-  pointer-events: auto;
 }
 
 .overlayTitle {
-  font-family: var(--font-pixel);
-  font-size: clamp(0.9rem, 2.2vw, 1.5rem);
-  color: #fff;
-  -webkit-text-stroke: 2px var(--border-comic);
-  text-shadow: 4px 4px 0px var(--border-comic);
+  font-family: var(--font-cartoon);
+  font-size: 3rem;
+  color: #ffffff;
+  -webkit-text-stroke: 3px #000000;
+  text-shadow: 6px 6px 0px #000000;
   margin-bottom: 20px;
+  letter-spacing: 1px;
 }
 
-/* ─── Lobby / score form card ─── */
+/* ─── Form Card ─── */
 .scoreForm {
-  background: white;
+  background: #ffffff;
   border: 4px solid var(--border-comic);
-  padding: clamp(20px, 3vw, 40px);
-  border-radius: 24px;
+  padding: 30px;
+  border-radius: 20px;
   width: 100%;
-  max-width: min(450px, 90vw);
+  max-width: 480px;
   text-align: center;
   box-shadow: var(--comic-shadow-large);
-  z-index: 200;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+/* Name Input Fields styling */
+.inputGroup {
+  display: flex;
+  gap: 15px;
+}
+
+.inputField {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inputLabel {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  color: var(--border-comic);
+  font-weight: bold;
 }
 
 .inputName {
   background: #f8f9fa;
   border: 3px solid var(--border-comic);
-  padding: 12px;
-  border-radius: 12px;
+  padding: 10px;
+  border-radius: 8px;
   color: var(--border-comic);
-  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-size: 1rem;
+  font-family: var(--font-cartoon);
   text-align: center;
   outline: none;
-  font-family: var(--font-cartoon);
-  font-weight: bold;
   width: 100%;
-  pointer-events: auto;
 }
 
 .inputName:focus {
-  background: #fff;
-  border-color: var(--comic-blue);
+  background: #ffffff;
+  border-color: var(--comic-yellow);
 }
 
-/* ─── Control guide (lobby) ─── */
+/* ─── Control guide ─── */
 .controlGuide {
   display: flex;
-  gap: 20px;
+  gap: 15px;
   width: 100%;
 }
 
 .controlCard {
   flex: 1;
-  background: white;
-  border: 4px solid var(--border-comic);
-  padding: 14px;
-  border-radius: 16px;
+  border: 3px solid var(--border-comic);
+  padding: 12px;
+  border-radius: 12px;
   text-align: center;
   box-shadow: var(--comic-shadow);
 }
 
-.playerColor1 { background: #d9efeb; }
-.playerColor2 { background: #d4e9f7; }
+.playerColor1 {
+  background: #e2f0d9; /* Green hue */
+}
+
+.playerColor2 {
+  background: #ddebf7; /* Blue hue */
+}
+
+.controlTitle {
+  font-family: var(--font-cartoon);
+  font-size: 0.9rem;
+  color: var(--border-comic);
+}
 
 .keyContainer {
   display: flex;
@@ -217,36 +288,32 @@
 }
 
 .keyCap {
-  background: white;
+  background: #ffffff;
   border: 3px solid var(--border-comic);
   border-bottom-width: 5px;
-  border-radius: 10px;
-  padding: 6px 10px;
+  border-radius: 6px;
+  padding: 4px 10px;
   font-family: var(--font-pixel);
-  font-size: clamp(0.5rem, 0.9vw, 0.72rem);
+  font-size: 0.75rem;
   color: var(--border-comic);
-  min-width: 36px;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.1);
+  min-width: 32px;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.1);
 }
 
 /* ─── Buttons ─── */
 .startButton {
   background: var(--comic-yellow);
-  color: var(--border-comic);
+  color: #000000;
   border: 4px solid var(--border-comic);
   box-shadow: var(--comic-shadow);
   font-family: var(--font-cartoon);
   font-weight: 800;
-  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
-  padding: 11px 28px;
+  font-size: 1.2rem;
+  padding: 10px 24px;
   cursor: pointer;
   transition: all 0.1s ease;
   border-radius: 12px;
-  pointer-events: auto;
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .startButton:hover {
@@ -259,32 +326,55 @@
   box-shadow: none;
 }
 
-.submitBtn {
-  background: var(--pixel-grass);
-  color: white;
-  border: 4px solid var(--border-comic);
-  box-shadow: var(--comic-shadow);
+/* ─── Results Layout ─── */
+.resultsName {
   font-family: var(--font-cartoon);
-  font-weight: 800;
-  padding: 12px;
-  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  font-size: 1.2rem;
+  color: var(--border-comic);
+  margin-bottom: 5px;
+}
+
+.resultsGrid {
+  display: flex;
+  justify-content: space-around;
+  border: 3px solid var(--border-comic);
+  padding: 15px;
   border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.1s;
-  pointer-events: auto;
+  background: #fdfaf2;
+  gap: 10px;
 }
 
-.submitBtn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: var(--comic-shadow-hover);
+.resultsItem {
+  flex: 1;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  color: #7f7f7f;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
 }
 
-.submitBtn:active {
-  transform: translate(4px, 4px);
-  box-shadow: none;
+.resultsVal {
+  font-family: var(--font-cartoon);
+  font-size: 1.5rem;
+  color: #000000;
+  line-height: 1;
 }
 
-/* ─── Legacy aliases (kept so page.tsx inline styles still compile) ─── */
-.gameWrapper  { display: contents; }
-.canvasContainer { display: contents; }
-.readySection { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rankBadge {
+  background: #f0fdf4;
+  border: 3px solid #22c55e;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--font-pixel);
+  color: #15803d;
+  font-size: 0.65rem;
+  font-weight: bold;
+}
+
+.btnRow {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
