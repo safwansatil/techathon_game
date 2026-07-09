@@ -1,0 +1,57 @@
+{
+  "bouncebot": [
+    {
+      "name": "NASIF & HAMIM",
+      "time": 30.74,
+      "deaths": 0,
+      "timestamp": "2026-07-08T11:24:20.587Z"
+    },
+    {
+      "name": "ASFD & ASFUHDI",
+      "time": 71.31,
+      "deaths": 2,
+      "timestamp": "2026-07-09T09:28:20.989Z"
+    },
+    {
+      "name": "GJBHMV & KBKJ",
+      "time": 23.4,
+      "deaths": 0,
+      "timestamp": "2026-07-09T10:39:24.145Z"
+    }
+  ],
+  "wallbot": [
+    {
+      "winnerName": "SSA",
+      "loserName": "DDA",
+      "turns": 14,
+      "timestamp": "2026-07-08T11:32:51.885Z"
+    },
+    {
+      "winnerName": "YUJBMH",
+      "loserName": "KUBMN",
+      "turns": 14,
+      "timestamp": "2026-07-08T12:12:50.328Z"
+    },
+    {
+      "winnerName": "AFD",
+      "loserName": "ZSD",
+      "turns": 16,
+      "timestamp": "2026-07-08T18:21:42.286Z"
+    },
+    {
+      "winnerName": "SIR RUSTY",
+      "loserName": "LADY SPARK",
+      "turns": 17,
+      "timestamp": "2026-07-09T13:21:40.721Z"
+    }
+  ],
+  "mars": [
+    {
+      "winnerName": "ASFDA & ASFDASF",
+      "loserName": "ASFDSAF & ASFDASDSDF",
+      "score": 21,
+      "timestamp": "2026-07-09T09:41:27.350Z"
+    }
+  ],
+  "snake": []
+}
