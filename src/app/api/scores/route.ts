@@ -28,11 +28,10 @@ async function readDb() {
   }
 }
 
-// Helper to write database atomically
+// Helper to write database safely
 async function writeDb(data: any) {
-  const tempPath = `${DB_PATH}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify(data, null, 2), 'utf-8');
-  await fs.rename(tempPath, DB_PATH);
+  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
+  await fs.writeFile(DB_PATH, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export async function GET() {

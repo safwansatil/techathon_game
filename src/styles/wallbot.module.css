@@ -1,14 +1,43 @@
-/* ─── Root game shell: fills the entire viewport ─── */
+/* ==========================================================================
+   WallBot Steampunk-Medieval Chibi Theme Stylesheet (Posh Cartoon SteamWorld Vibe)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Patua+One&family=Space+Grotesk:wght@400;600;700&display=swap');
+
+:root {
+  --steampunk-font-header: 'Patua One', Georgia, serif;
+  --steampunk-font-body: 'Space Grotesk', system-ui, sans-serif;
+  
+  /* Theme Colors */
+  --bg-parchment: #94a3b8;       /* Dark Steel Silver */
+  --bg-linen: #cbd5e1;           /* Citadel Steel Silver */
+  --charcoal-dark: #1a1c1a;      /* Deep Knight Charcoal */
+  
+  --copper: #a35d31;             /* Burnished Copper */
+  --brass: #c58b39;              /* Burnished Brass */
+  
+  /* Competing Posh Orders */
+  --crimson: #8a1a1a;            /* Lannister Crimson Red (P1) */
+  --lannister-gold: #ffb300;     /* Lannister Gold Accent (P1) */
+  --sapphire: #1a2a6c;           /* Citadel Midnight Blue (P2) */
+  --citadel-silver: #cbd5e1;     /* Citadel Silver Accent (P2) */
+}
+
 .container {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  font-family: var(--font-cartoon);
+  font-family: var(--steampunk-font-body);
+  background-color: var(--bg-linen);
+  background-image: 
+    radial-gradient(circle, rgba(26, 42, 108, 0.05) 10%, transparent 10%),
+    radial-gradient(circle, rgba(138, 26, 26, 0.03) 10%, transparent 10%);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
 }
 
-/* ─── Canvas: layer 1 ─── */
 .canvas {
   position: absolute;
   top: 0;
@@ -19,7 +48,41 @@
   z-index: 1;
 }
 
-/* ─── Master UI overlay: layer 2 ─── */
+/* Minimalist Back Button */
+.backBtn {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  background: var(--bg-parchment);
+  border: 4px solid var(--charcoal-dark);
+  color: var(--charcoal-dark);
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-family: var(--steampunk-font-header);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--charcoal-dark);
+  transition: transform 0.1s, box-shadow 0.1s;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.backBtn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--charcoal-dark);
+}
+
+.backBtn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+/* Master UI Overlay */
 .uiOverlay {
   position: absolute;
   top: 0;
@@ -30,252 +93,428 @@
   pointer-events: none;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   align-items: center;
+  padding: 16px;
 }
 
-/* ─── Title area: anchored top-center ─── */
-.titleArea {
-  pointer-events: none;
-  text-align: center;
-  padding-top: 18px;
-  line-height: 1;
-}
-
-.gameTitle {
-  font-family: var(--font-cartoon);
-  font-size: clamp(1.3rem, 3vw, 2.4rem);
-  font-weight: 800;
-  color: #fff;
-  -webkit-text-stroke: 2px var(--border-comic);
-  text-shadow: 3px 3px 0px var(--border-comic);
-  letter-spacing: 0.5px;
-}
-
-.gameSubtitle {
-  font-size: clamp(0.55rem, 1.1vw, 0.85rem);
-  color: var(--border-comic);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  margin-top: 4px;
-  background: rgba(255,255,255,0.55);
-  border-radius: 6px;
-  padding: 2px 8px;
-  display: inline-block;
-}
-
-/* ─── Dashboard HUD: floats just below title ─── */
-.dashboard {
-  pointer-events: none;
+/* Header Bar */
+.headerBar {
+  pointer-events: auto;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  width: min(800px, 92vw);
+  width: auto;
   margin-top: 10px;
-  padding: 10px 20px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 3px solid var(--border-comic);
-  border-radius: 20px;
-  box-shadow: 3px 3px 0 rgba(20,23,29,0.18);
-  backdrop-filter: blur(4px);
+  z-index: 5;
 }
 
-.playerState {
+.turnIndicator {
+  background: var(--bg-parchment);
+  border: 4px solid var(--charcoal-dark);
+  padding: 8px 24px;
+  border-radius: 20px;
+  font-family: var(--steampunk-font-header);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--charcoal-dark);
+  color: var(--charcoal-dark);
+}
+
+.turnP1 {
+  background-color: #ffebeb;
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+.turnP2 {
+  background-color: #ebf3ff;
+  border-color: var(--sapphire);
+  color: var(--sapphire);
+}
+
+/* Left Sidebar - HUD stats & Actions Control Panel */
+.sidebarLeft {
+  position: fixed;
+  left: 20px;
+  top: 90px;
+  width: 250px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 4px solid var(--charcoal-dark);
+  border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--charcoal-dark);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.sidebarTitle {
+  font-family: var(--steampunk-font-header);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--charcoal-dark);
+  border-bottom: 3.5px solid var(--charcoal-dark);
+  padding-bottom: 4px;
+  text-align: left;
+}
+
+.hudPlayerBlock {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1;
+  padding: 4px 0;
+  text-align: left;
 }
 
-.playerOneState { align-items: flex-start; }
-.playerTwoState { align-items: flex-end; }
-
-.playerName {
-  font-size: clamp(0.7rem, 1.3vw, 1rem);
-  font-weight: bold;
+.hudPlayerName {
+  font-family: var(--steampunk-font-header);
+  font-size: 1.15rem;
+  font-weight: 800;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.hudAvatarLabel {
+  font-family: var(--steampunk-font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #555555;
+  text-transform: uppercase;
+  margin-top: -2px;
 }
 
 .wallsIndicator {
   display: flex;
-  gap: 3px;
-  margin-top: 3px;
+  gap: 4px;
+  margin-top: 4px;
 }
 
 .wallBattery {
-  width: 12px;
-  height: 18px;
+  width: 13px;
+  height: 20px;
   border-radius: 3px;
-  border: 2px solid var(--border-comic);
-  transition: background-color 0.2s ease;
+  border: 2.5px solid var(--charcoal-dark);
+  transition: background-color 0.2s;
 }
 
 .p1BatteryActive {
-  background-color: #7ecfb5;
-  box-shadow: 2px 2px 0px var(--border-comic);
+  background-color: var(--crimson);
+  box-shadow: 1px 1px 0px var(--charcoal-dark);
 }
 
 .p2BatteryActive {
-  background-color: #87c0e8;
-  box-shadow: 2px 2px 0px var(--border-comic);
+  background-color: var(--sapphire);
+  box-shadow: 1px 1px 0px var(--charcoal-dark);
 }
 
 .batteryEmpty {
-  background-color: #f1f2f6;
+  background-color: var(--bg-parchment);
+  transform: scale(0.9);
 }
 
-.turnIndicator {
-  flex: 1;
-  text-align: center;
-  background: #f1f2f6;
-  border: 3px solid var(--border-comic);
-  padding: 6px 14px;
-  border-radius: 30px;
-  font-weight: 800;
-  font-size: clamp(0.65rem, 1.2vw, 1rem);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  box-shadow: 2px 2px 0 var(--border-comic);
-}
-
-.turnP1 { color: #4db89a; }
-.turnP2 { color: #3a7bbf; }
-
-/* ─── Action mode toggle bar: floats below dashboard ─── */
-.actionBar {
-  pointer-events: auto;
-  display: flex;
-  width: min(800px, 92vw);
-  margin-top: 8px;
-  gap: 14px;
-}
-
-/* ─── Back button ─── */
-.backBtn {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  background: rgba(255,255,255,0.92);
-  border: 3px solid var(--border-comic);
-  color: var(--border-comic);
-  padding: 7px 14px;
-  border-radius: 12px;
-  font-size: 13px;
+.phaseIndicator {
+  font-family: var(--steampunk-font-body);
+  font-size: 0.72rem;
   font-weight: 700;
-  cursor: pointer;
-  box-shadow: var(--comic-shadow);
-  transition: all 0.1s ease;
-  z-index: 1000;
+  color: var(--copper);
+  margin-top: 3px;
   display: flex;
   align-items: center;
+  gap: 4px;
+}
+
+/* Control Panel Section inside left sidebar */
+.controlPanelSection {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  pointer-events: auto;
-  backdrop-filter: blur(4px);
-  text-decoration: none;
+  margin-top: 8px;
+  border-top: 3px solid var(--charcoal-dark);
+  padding-top: 12px;
 }
 
-.backBtn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: var(--comic-shadow-hover);
+.actionBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
 }
 
-.backBtn:active {
-  transform: translate(4px, 4px);
-  box-shadow: none;
+.actionBtn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  font-family: var(--steampunk-font-header);
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 3px solid var(--charcoal-dark);
+  background-color: var(--bg-parchment);
+  color: var(--charcoal-dark);
+  box-shadow: 3px 3px 0 var(--charcoal-dark);
+  transition: transform 0.1s, box-shadow 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
-/* ─── Full-canvas modal overlay (lobby / victory) ─── */
+.actionBtn:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--charcoal-dark);
+}
+
+.actionBtnActiveP1 {
+  background-color: var(--crimson);
+  color: #ffffff;
+  border-color: var(--charcoal-dark);
+}
+
+.actionBtnActiveP2 {
+  background-color: var(--sapphire);
+  color: #ffffff;
+  border-color: var(--charcoal-dark);
+}
+
+/* Hide sidebar responsive */
+@media (max-width: 1150px) {
+  .sidebarLeft {
+    display: none;
+  }
+}
+
+/* Lobby Overlay & Cards (Mortal Kombat Style Selection Grid) */
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--bg-linen);
+  background-image: 
+    radial-gradient(circle, rgba(26, 42, 108, 0.04) 12%, transparent 12%),
+    radial-gradient(circle, rgba(26, 42, 108, 0.04) 12%, transparent 12%);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 30px;
-  text-align: center;
+  padding: 20px;
   z-index: 100;
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+.lobbyCard {
+  background: var(--bg-parchment);
+  border: 5px solid var(--charcoal-dark);
+  padding: 24px;
+  border-radius: 28px;
+  width: 100%;
+  max-width: 860px;
+  box-shadow: 8px 8px 0 var(--charcoal-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
   pointer-events: auto;
 }
 
-.overlayTitle {
-  font-size: clamp(1rem, 2.5vw, 2rem);
-  font-weight: 800;
-  color: #fff;
-  -webkit-text-stroke: 2px var(--border-comic);
-  text-shadow: 4px 4px 0px var(--border-comic);
-  margin-bottom: 15px;
+.lobbyTitle {
+  font-family: var(--steampunk-font-header);
+  font-size: 3.5rem;
+  color: var(--charcoal-dark);
+  -webkit-text-stroke: 1.5px var(--charcoal-dark);
+  text-shadow: 4px 4px 0 var(--bg-parchment);
+  margin-bottom: 2px;
 }
 
-/* ─── Score / lobby form card ─── */
-.scoreForm {
-  background: white;
-  border: 4px solid var(--border-comic);
-  padding: clamp(20px, 3vw, 35px);
-  border-radius: 24px;
-  width: 100%;
-  max-width: min(460px, 90vw);
-  text-align: center;
-  box-shadow: var(--comic-shadow-large);
-  z-index: 200;
+.lobbySubtitle {
+  font-family: var(--steampunk-font-header);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+/* Character Select Grid columns */
+.lobbyGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .lobbyGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.playerCard {
+  background: #ffffff;
+  border: 4px solid var(--charcoal-dark);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 4px 4px 0 var(--charcoal-dark);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  pointer-events: auto;
 }
 
+.playerCardP1 { border-top: 12px solid var(--crimson); }
+.playerCardP2 { border-top: 12px solid var(--sapphire); }
+
 .inputName {
-  background: #f8f9fa;
-  border: 3px solid var(--border-comic);
-  padding: 11px;
+  font-family: var(--steampunk-font-header);
+  background: var(--bg-linen);
+  border: 3.5px solid var(--charcoal-dark);
+  padding: 8px 12px;
   border-radius: 12px;
-  color: var(--border-comic);
-  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
-  font-weight: bold;
+  color: var(--charcoal-dark);
+  font-size: 1.3rem;
+  font-weight: 800;
   outline: none;
-  font-family: var(--font-cartoon);
   width: 100%;
   pointer-events: auto;
 }
 
 .inputName:focus {
-  background: #fff;
-  border-color: var(--robot-red);
+  background: #ffffff;
+  border-color: var(--brass);
 }
 
-.instructions {
-  color: var(--border-comic);
-  font-weight: 600;
-  max-width: 560px;
-  margin-bottom: 10px;
-  font-size: clamp(0.8rem, 1.3vw, 1rem);
-  line-height: 1.5;
+/* Kombat Showcase Display Slot */
+.characterShowcase {
+  background: var(--bg-linen);
+  border: 3px solid var(--charcoal-dark);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
-/* ─── Buttons ─── */
-.startButton {
-  background: var(--comic-yellow);
-  color: var(--border-comic);
-  border: 4px solid var(--border-comic);
-  box-shadow: var(--comic-shadow);
-  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
-  font-weight: 800;
-  padding: 11px 24px;
-  cursor: pointer;
-  transition: all 0.1s ease;
+.spriteCanvasLarge {
+  width: 100px;
+  height: 100px;
+  background: #ffffff;
+  border: 3px solid var(--charcoal-dark);
   border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--charcoal-dark);
+  flex-shrink: 0;
+}
+
+.showcaseName {
+  font-family: var(--steampunk-font-header);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--charcoal-dark);
+  margin-top: 2px;
+}
+
+.showcaseDesc {
+  font-family: var(--steampunk-font-body);
+  font-size: 0.75rem;
+  color: #4a4a4a;
+  font-weight: 600;
+  line-height: 1.35;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+/* Portrait select buttons grid */
+.portraitGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.portraitSlot {
+  background: var(--bg-linen);
+  border: 3px solid var(--charcoal-dark);
+  border-radius: 12px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 2px 2px 0 var(--charcoal-dark);
+  transition: transform 0.1s, box-shadow 0.1s;
   pointer-events: auto;
-  text-decoration: none;
+}
+
+.portraitSlot:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--charcoal-dark);
+}
+
+.portraitSlotSelectedP1 {
+  background-color: #ffebeb;
+  border-color: var(--crimson);
+  box-shadow: 3px 3px 0 var(--crimson);
+  transform: translate(-1px, -1px);
+}
+
+.portraitSlotSelectedP2 {
+  background-color: #ebf3ff;
+  border-color: var(--sapphire);
+  box-shadow: 3px 3px 0 var(--sapphire);
+  transform: translate(-1px, -1px);
+}
+
+.portraitCanvas {
+  width: 44px;
+  height: 44px;
+  background: #ffffff;
+  border: 2px solid var(--charcoal-dark);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.portraitLabel {
+  font-family: var(--steampunk-font-header);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--charcoal-dark);
+}
+
+.startButton {
+  width: 100%;
+  max-width: 280px;
+  margin: 8px auto 0 auto;
+  background: var(--brass);
+  color: var(--charcoal-dark);
+  border: 4px solid var(--charcoal-dark);
+  box-shadow: 4px 4px 0 var(--charcoal-dark);
+  font-family: var(--steampunk-font-header);
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
+  pointer-events: auto;
 }
 
 .startButton:hover {
   transform: translate(2px, 2px);
-  box-shadow: var(--comic-shadow-hover);
+  box-shadow: 2px 2px 0 var(--charcoal-dark);
 }
 
 .startButton:active {
@@ -283,33 +522,119 @@
   box-shadow: none;
 }
 
-.submitBtn {
-  background: var(--robot-blue);
-  color: white;
-  border: 4px solid var(--border-comic);
-  box-shadow: var(--comic-shadow);
-  padding: 13px;
-  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
-  font-weight: 800;
+/* Victory Overlay Card */
+.victoryCard {
+  background: var(--bg-parchment);
+  border: 5px solid var(--charcoal-dark);
+  padding: 24px;
+  border-radius: 28px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 6px 6px 0 var(--charcoal-dark);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.victoryTitle {
+  font-family: var(--steampunk-font-header);
+  font-size: 2.6rem;
+  -webkit-text-stroke: 1.5px var(--charcoal-dark);
+  text-shadow: 3px 3px 0 var(--charcoal-dark);
+  line-height: 1;
+}
+
+.winnerAvatarDisplay {
+  background: #ffffff;
+  border: 3px solid var(--charcoal-dark);
+  border-radius: 16px;
+  width: 100px;
+  height: 100px;
+  margin: 6px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0 var(--charcoal-dark);
+}
+
+.victoryText {
+  font-family: var(--steampunk-font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--charcoal-dark);
+}
+
+.statsBox {
+  background: var(--bg-linen);
+  border: 3px solid var(--charcoal-dark);
   border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statRow {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--steampunk-font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--charcoal-dark);
+  border-bottom: 1.5px dashed rgba(30, 37, 34, 0.15);
+  padding: 2px 0;
+}
+
+.statRow:last-child {
+  border-bottom: none;
+}
+
+.statValue {
+  font-family: var(--steampunk-font-header);
+  color: var(--copper);
+}
+
+.victoryButtons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.victoryBtn {
+  flex: 1;
+  font-family: var(--steampunk-font-header);
+  font-size: 1.2rem;
+  padding: 8px 14px;
+  border: 3px solid var(--charcoal-dark);
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.1s;
-  pointer-events: auto;
-  margin-top: 8px;
+  box-shadow: 3px 3px 0 var(--charcoal-dark);
+  transition: transform 0.1s, box-shadow 0.1s;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
-.submitBtn:hover {
+.victoryBtn:hover {
   transform: translate(2px, 2px);
-  box-shadow: var(--comic-shadow-hover);
+  box-shadow: 1px 1px 0 var(--charcoal-dark);
 }
 
-.submitBtn:active {
+.victoryBtn:active {
   transform: translate(4px, 4px);
   box-shadow: none;
 }
 
-/* ─── Legacy aliases ─── */
-.gameWrapper    { display: contents; }
-.canvasContainer { display: contents; }
-.inputGroup     { display: flex; flex-direction: column; gap: 5px; text-align: left; }
-.inputLabel     { font-size: 0.85rem; font-weight: 800; color: var(--border-comic); }
+.rematchBtn {
+  background: var(--brass);
+  color: var(--charcoal-dark);
+}
+
+.exitBtn {
+  background: #ffffff;
+  color: var(--charcoal-dark);
+}
