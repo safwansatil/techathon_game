@@ -1,0 +1,223 @@
+/* ==========================================================================
+   MARS ROBOTICS TRIALS — SPRINT 3 DESIGN SYSTEM
+   ========================================================================== */
+
+:root {
+  --bg-dark: #0c0705;
+  --panel-bg: rgba(25, 15, 10, 0.95);
+  --mars-orange: #f97316;
+  --mars-orange-hover: #ea580c;
+  --border-color: #4d3222;
+  --text-primary: #f4f4f5;
+  --text-muted: #a3a3a3;
+
+  /* Game Colors */
+  --p1-color: #ff4500;
+  --p2-color: #2563eb;
+  --p3-color: #059669;
+  --crystal-color: #67e8f9;
+  --mineral-color: #fcd34d;
+  --ice-color: #38bdf8;
+  --artifact-color: #c084fc;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-dark);
+  color: var(--text-primary);
+  font-family: 'Courier New', Courier, monospace;
+  overflow: hidden;
+  user-select: none;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LOADING SCREEN UI
+   ═══════════════════════════════════════════════════════════════════════ */
+#loadingScreen {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, #1e1008 0%, var(--bg-dark) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  padding: 20px;
+  text-align: center;
+}
+
+.loading-logo {
+  margin-bottom: 40px;
+}
+
+.planet-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 10px;
+  animation: float 3s ease-in-out infinite;
+}
+
+#loadingScreen h1 {
+  color: var(--mars-orange);
+  font-size: 32px;
+  margin: 0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 5px 0 0 0;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.loading-bar-track {
+  width: 300px;
+  height: 6px;
+  background: #1f140e;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+
+.loading-bar-fill {
+  width: 10%; /* Dynamically adjusted by ui.js */
+  height: 100%;
+  background: var(--mars-orange);
+  box-shadow: 0 0 8px var(--mars-orange);
+  transition: width 0.1s ease-out;
+}
+
+.loading-status {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.loading-badge {
+  position: absolute;
+  bottom: 20px;
+  font-size: 10px;
+  color: #5c3d28;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MAIN MENU UI
+   ═══════════════════════════════════════════════════════════════════════ */
+#mainMenu {
+  background: var(--panel-bg);
+  border: 2px solid var(--mars-orange);
+  padding: 40px;
+  border-radius: 12px;
+  width: 360px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.menu-header {
+  margin-bottom: 30px;
+}
+
+.menu-header .planet {
+  font-size: 36px;
+  display: block;
+}
+
+.menu-header h1 {
+  font-size: 24px;
+  margin: 10px 0 0 0;
+  color: var(--mars-orange);
+  text-transform: uppercase;
+}
+
+.tagline {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 5px 0 0 0;
+  letter-spacing: 2px;
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.menu-btn:hover {
+  background: rgba(249, 115, 22, 0.08);
+  border-color: var(--mars-orange);
+}
+
+.menu-btn.primary {
+  background: var(--mars-orange);
+  border: none;
+  color: white;
+}
+
+.menu-btn.primary:hover {
+  background: var(--mars-orange-hover);
+  transform: translateY(-1px);
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 8px 0;
+}
+
+.menu-footer {
+  margin-top: 30px;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GAME VIEWPORT
+   ═══════════════════════════════════════════════════════════════════════ */
+#gameCanvas {
+  border: 2px solid var(--border-color);
+  background: #0f0704;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
