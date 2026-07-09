@@ -3,20 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from '@/styles/mars.module.css';
+import { roverBase64, droneBase64, bombBase64, bulletBase64 } from './assets';
 
-// Type definitions
 interface Entity {
-  id: string; // 'rover1' | 'rover2' | 'drone1' | 'drone2'
+  id: string;
   team: 'rover' | 'drone';
   x: number;
   y: number;
   vx: number;
   vy: number;
   radius: number;
-  color: string;
-  accent: string;
   angle: number;
-  stunTimer: number; // Stun duration in frames (0 = active)
+  stunTimer: number;
+  inArena: boolean;
+  lastX?: number;
+  lastY?: number;
 }
 
 interface Particle {
@@ -30,66 +31,127 @@ interface Particle {
   color: string;
 }
 
+interface Item {
+  id: number;
+  type: 'bomb' | 'bullet';
+  x: number;
+  y: number;
+  radius: number;
+  bob: number;
+}
+
+interface Projectile {
+  id: number;
+  team: 'rover' | 'drone';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+}
+
 export default function MarsTrialsPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
-  // Lobby steps
   const [gameState, setGameState] = useState<'LOBBY' | 'PLAYING' | 'FINISHED'>('LOBBY');
   
-  // Player names
   const [rover1Name, setRover1Name] = useState('ROVER A');
   const [rover2Name, setRover2Name] = useState('ROVER B');
   const [drone1Name, setDrone1Name] = useState('DRONE A');
   const [drone2Name, setDrone2Name] = useState('DRONE B');
 
-  // Live scoreboard
   const [roverPct, setRoverPct] = useState(0);
   const [dronePct, setDronePct] = useState(0);
   const [timeLeft, setTimeLeft] = useState(90);
   
-  // End game details
   const [winnerTeam, setWinnerTeam] = useState<'ROVER' | 'DRONE' | 'TIE'>('TIE');
   const [winnerPct, setWinnerPct] = useState(0);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // References for fast rendering
   const running = useRef(false);
   const timeLeftRef = useRef(90);
   const entities = useRef<Entity[]>([]);
   const particles = useRef<Particle[]>([]);
+  const items = useRef<Item[]>([]);
+  const projectiles = useRef<Projectile[]>([]);
   const shakeIntensity = useRef(0);
-  const grid = useRef<number[][]>([]); // 0 = Neutral, 1 = Rover, 2 = Drone
+  const frameCount = useRef(0);
+  const itemIdCounter = useRef(0);
 
-  const CANVAS_W = 1200;
-  const CANVAS_H = 750;
-  const GRID_COLS = 30;
-  const GRID_ROWS = 18;
-  const CELL_W = CANVAS_W / GRID_COLS;
-  const CELL_H = CANVAS_H / GRID_ROWS;
+  const roverImgRef = useRef<HTMLImageElement | null>(null);
+  const droneImgRef = useRef<HTMLImageElement | null>(null);
+  const bombImgRef = useRef<HTMLImageElement | null>(null);
+  const bulletImgRef = useRef<HTMLImageElement | null>(null);
+  
+  const paintCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const paintCtxRef = useRef<CanvasRenderingContext2D | null>(null);
 
-  // Key map listener
+  const CANVAS_W = 1920;
+  const CANVAS_H = 1080;
+  const ARENA_W = 900;
+  const ARENA_H = 550;
+  const ARENA_X = (CANVAS_W - ARENA_W) / 2;
+  const ARENA_Y = (CANVAS_H - ARENA_H) / 2;
+
   const keys = useRef<{ [key: string]: boolean }>({});
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    keys.current[e.key] = true;
+    keys.current[e.key.toLowerCase()] = true;
     keys.current[e.code] = true;
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
-    keys.current[e.key] = false;
+    keys.current[e.key.toLowerCase()] = false;
     keys.current[e.code] = false;
   };
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    
+    const rImg = new Image();
+    rImg.src = roverBase64;
+    rImg.onload = () => { roverImgRef.current = rImg; };
+    
+    const dImg = new Image();
+    dImg.src = droneBase64;
+    dImg.onload = () => { droneImgRef.current = dImg; };
+
+    const bImg = new Image();
+    bImg.src = bombBase64;
+    bImg.onload = () => { bombImgRef.current = bImg; };
+
+    const bulImg = new Image();
+    bulImg.src = bulletBase64;
+    bulImg.onload = () => { bulletImgRef.current = bulImg; };
+
+    // Offscreen Canvas for paint mapping
+    if (!paintCanvasRef.current) {
+      const pc = document.createElement('canvas');
+      pc.width = ARENA_W;
+      pc.height = ARENA_H;
+      paintCanvasRef.current = pc;
+      paintCtxRef.current = pc.getContext('2d');
+    }
+
+    // Apply high-DPI (Retina) scaling to canvas for crisp rendering
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = CANVAS_W * dpr;
+      canvas.height = CANVAS_H * dpr;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.scale(dpr, dpr);
+      }
+    }
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, []);
 
-  // Audio Synthesizer
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const initAudio = () => {
@@ -98,7 +160,7 @@ export default function MarsTrialsPage() {
     }
   };
 
-  const playSynthSound = (type: 'capture' | 'stun' | 'win') => {
+  const playSynthSound = (type: 'capture' | 'stun' | 'win' | 'explosion' | 'shoot' | 'powerup') => {
     const ctx = audioCtxRef.current;
     if (!ctx) return;
     try {
@@ -121,6 +183,28 @@ export default function MarsTrialsPage() {
         gain.gain.setValueAtTime(0.18, ctx.currentTime);
         gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.25);
         osc.start(); osc.stop(ctx.currentTime + 0.25);
+      } else if (type === 'explosion') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.4);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        osc.start(); osc.stop(ctx.currentTime + 0.4);
+      } else if (type === 'shoot') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
+      } else if (type === 'powerup') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.setValueAtTime(600, ctx.currentTime + 0.1);
+        osc.frequency.setValueAtTime(800, ctx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.start(); osc.stop(ctx.currentTime + 0.3);
       } else if (type === 'win') {
         osc.type = 'square';
         osc.frequency.setValueAtTime(523, ctx.currentTime);
@@ -134,7 +218,38 @@ export default function MarsTrialsPage() {
     } catch (e) {}
   };
 
-  // Setup match parameters
+  const paintCircle = (x: number, y: number, radius: number, team: 'rover' | 'drone') => {
+    const pCtx = paintCtxRef.current;
+    if (!pCtx) return;
+    pCtx.fillStyle = team === 'rover' ? '#f47c19' : '#2e86de';
+    pCtx.beginPath();
+    pCtx.arc(x - ARENA_X, y - ARENA_Y, radius, 0, Math.PI * 2);
+    pCtx.fill();
+  };
+
+  const calculateScores = () => {
+    const pCtx = paintCtxRef.current;
+    if (!pCtx) return;
+    const imgData = pCtx.getImageData(0, 0, ARENA_W, ARENA_H).data;
+    let red = 0;
+    let blue = 0;
+    
+    // Pixel buffer holds RGBA (4 bytes per pixel)
+    for (let i = 0; i < imgData.length; i += 4) {
+      if (imgData[i+3] > 0) { // If pixel is not transparent
+        if (imgData[i] > 128) {
+          red++; // Red channel is dominant for #f47c19
+        } else {
+          blue++; // Blue/Cyan channel for #2e86de
+        }
+      }
+    }
+    const total = ARENA_W * ARENA_H;
+    setRoverPct(Math.round((red / total) * 100));
+    setDronePct(Math.round((blue / total) * 100));
+    return { red, blue, total };
+  };
+
   const startMatch = () => {
     initAudio();
     setIsSubmitted(false);
@@ -142,74 +257,70 @@ export default function MarsTrialsPage() {
     timeLeftRef.current = 90;
     setGameState('PLAYING');
     running.current = true;
+    frameCount.current = 0;
 
-    // Build empty board grid
-    const g: number[][] = [];
-    for (let r = 0; r < GRID_ROWS; r++) {
-      g.push(new Array(GRID_COLS).fill(0));
+    if (paintCtxRef.current) {
+      paintCtxRef.current.clearRect(0, 0, ARENA_W, ARENA_H);
     }
-    grid.current = g;
+    setRoverPct(0);
+    setDronePct(0);
 
-    // Define four entities (Rovers 1 & 2 vs Drones 1 & 2)
     entities.current = [
-      {
-        id: 'rover1',
-        team: 'rover',
-        x: 100,
-        y: 100,
-        vx: 0,
-        vy: 0,
-        radius: 22,
-        color: '#ff4757', // Spiderman Red
-        accent: '#ff6b81',
-        angle: 0,
-        stunTimer: 0
-      },
-      {
-        id: 'rover2',
-        team: 'rover',
-        x: 100,
-        y: CANVAS_H - 100,
-        vx: 0,
-        vy: 0,
-        radius: 22,
-        color: '#ffa502', // Orange
-        accent: '#ffbe76',
-        angle: 0,
-        stunTimer: 0
-      },
       {
         id: 'drone1',
         team: 'drone',
-        x: CANVAS_W - 100,
-        y: 100,
+        x: 420,
+        y: CANVAS_H / 2 - 110,
         vx: 0,
         vy: 0,
-        radius: 22,
-        color: '#00f2fe', // Bright Cyan
-        accent: '#70a1ff',
+        radius: 25,
         angle: 0,
-        stunTimer: 0
+        stunTimer: 0,
+        inArena: false
       },
       {
         id: 'drone2',
         team: 'drone',
-        x: CANVAS_W - 100,
-        y: CANVAS_H - 100,
+        x: 340,
+        y: CANVAS_H / 2 + 30,
         vx: 0,
         vy: 0,
-        radius: 22,
-        color: '#a55eed', // Purple
-        accent: '#d1ccc0',
+        radius: 25,
         angle: 0,
-        stunTimer: 0
+        stunTimer: 0,
+        inArena: false
+      },
+      {
+        id: 'rover1',
+        team: 'rover',
+        x: 1500,
+        y: CANVAS_H / 2 - 110,
+        vx: 0,
+        vy: 0,
+        radius: 25,
+        angle: Math.PI, 
+        stunTimer: 0,
+        inArena: false
+      },
+      {
+        id: 'rover2',
+        team: 'rover',
+        x: 1580,
+        y: CANVAS_H / 2 + 30,
+        vx: 0,
+        vy: 0,
+        radius: 25,
+        angle: Math.PI,
+        stunTimer: 0,
+        inArena: false
       }
     ];
 
     particles.current = [];
+    items.current = [];
+    projectiles.current = [];
   };
 
-  // Main tick loop
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
 
@@ -218,92 +329,170 @@ export default function MarsTrialsPage() {
 
     const tick = () => {
       if (!running.current) return;
+      frameCount.current++;
 
-      const SPEED = 5.2;
-      const ACCEL = 0.32;
-      const DRAG = 0.88;
+      const SPEED = 5.5;
+      const ACCEL = 0.4;
+      const DRAG = 0.86;
 
-      // Update positions
+      if (frameCount.current % 180 === 0 && items.current.length < 5) {
+        const x = ARENA_X + 50 + Math.random() * (ARENA_W - 100);
+        const y = ARENA_Y + 50 + Math.random() * (ARENA_H - 100);
+        items.current.push({
+          id: itemIdCounter.current++,
+          type: Math.random() > 0.5 ? 'bomb' : 'bullet',
+          x,
+          y,
+          radius: 16,
+          bob: Math.random() * Math.PI * 2
+        });
+      }
+
+      projectiles.current = projectiles.current.filter(proj => {
+        proj.x += proj.vx;
+        proj.y += proj.vy;
+        proj.life -= 1;
+
+        let hitWall = false;
+        if (proj.x < ARENA_X || proj.x > ARENA_X + ARENA_W || proj.y < ARENA_Y || proj.y > ARENA_Y + ARENA_H) {
+          hitWall = true;
+        }
+
+        if (hitWall || proj.life <= 0) {
+          paintCircle(proj.x, proj.y, 45, proj.team);
+          playSynthSound('explosion');
+          shakeIntensity.current = 5;
+          for (let k = 0; k < 15; k++) {
+            const burstAngle = Math.random() * Math.PI * 2;
+            const burstSpd = 1 + Math.random() * 5;
+            createDust(proj.x, proj.y, proj.team === 'rover' ? '#f47c19' : '#2e86de', burstSpd * Math.cos(burstAngle), burstSpd * Math.sin(burstAngle), 6);
+          }
+          return false;
+        }
+        
+        createDust(proj.x, proj.y, proj.team === 'rover' ? '#f47c19' : '#2e86de');
+        return true;
+      });
+
       entities.current.forEach(p => {
         if (p.stunTimer > 0) {
           p.stunTimer -= 1;
-          p.vx *= 0.75;
-          p.vy *= 0.75;
+          p.vx *= 0.8;
+          p.vy *= 0.8;
           p.x += p.vx;
           p.y += p.vy;
-          return; // Ignore key inputs during stun
+          return;
         }
 
         let ax = 0;
         let ay = 0;
 
-        // Apply inputs based on player slot key bindings
-        if (p.id === 'rover1') {
+        if (p.id === 'drone1') { 
           if (keys.current['w'] || keys.current['KeyW']) ay -= ACCEL;
           if (keys.current['s'] || keys.current['KeyS']) ay += ACCEL;
           if (keys.current['a'] || keys.current['KeyA']) ax -= ACCEL;
           if (keys.current['d'] || keys.current['KeyD']) ax += ACCEL;
-        } else if (p.id === 'rover2') {
+        } else if (p.id === 'drone2') { 
           if (keys.current['8'] || keys.current['Numpad8']) ay -= ACCEL;
           if (keys.current['5'] || keys.current['Numpad5']) ay += ACCEL;
-          if (keys.current['4'] || keys.current['Numpad4']) ax -= ACCEL;
+          if (keys.current['7'] || keys.current['Numpad7']) ax -= ACCEL;
           if (keys.current['6'] || keys.current['Numpad6']) ax += ACCEL;
-        } else if (p.id === 'drone1') {
-          if (keys.current['t'] || keys.current['KeyT']) ay -= ACCEL;
-          if (keys.current['g'] || keys.current['KeyG']) ay += ACCEL;
-          if (keys.current['f'] || keys.current['KeyF']) ax -= ACCEL;
-          if (keys.current['h'] || keys.current['KeyH']) ax += ACCEL;
-        } else if (p.id === 'drone2') {
-          // Supports both Numpad decimal layout and standard Arrow keys
-          if (keys.current['.'] || keys.current['NumpadDecimal'] || keys.current['ArrowUp']) ay -= ACCEL;
-          if (keys.current['2'] || keys.current['Numpad2'] || keys.current['ArrowDown']) ay += ACCEL;
-          if (keys.current['1'] || keys.current['Numpad1'] || keys.current['ArrowLeft']) ax -= ACCEL;
-          if (keys.current['3'] || keys.current['Numpad3'] || keys.current['ArrowRight']) ax += ACCEL;
+        } else if (p.id === 'rover1') { 
+          if (keys.current['y'] || keys.current['KeyY']) ay -= ACCEL;
+          if (keys.current['h'] || keys.current['KeyH']) ay += ACCEL;
+          if (keys.current['g'] || keys.current['KeyG']) ax -= ACCEL;
+          if (keys.current['j'] || keys.current['KeyJ']) ax += ACCEL;
+        } else if (p.id === 'rover2') { 
+          if (keys.current['0'] || keys.current['Numpad0']) ay -= ACCEL;
+          if (keys.current['2'] || keys.current['Numpad2']) ay += ACCEL;
+          if (keys.current['1'] || keys.current['Numpad1']) ax -= ACCEL;
+          if (keys.current['3'] || keys.current['Numpad3']) ax += ACCEL;
         }
 
-        // Apply drag and accelerate
         p.vx = (p.vx + ax) * DRAG;
         p.vy = (p.vy + ay) * DRAG;
 
-        // Clamp speed
-        const currentSpeed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-        if (currentSpeed > SPEED) {
-          p.vx = (p.vx / currentSpeed) * SPEED;
-          p.vy = (p.vy / currentSpeed) * SPEED;
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed > SPEED) {
+          p.vx = (p.vx / speed) * SPEED;
+          p.vy = (p.vy / speed) * SPEED;
         }
 
         p.x += p.vx;
         p.y += p.vy;
 
-        // Rotate facing direction
-        if (Math.abs(p.vx) > 0.15 || Math.abs(p.vy) > 0.15) {
+        if (speed > 0.15) {
           p.angle = Math.atan2(p.vy, p.vx);
-          
-          // Emit tail tracks
-          if (Math.random() < 0.18) {
-            createDust(p.x, p.y, p.team === 'rover' ? '#ff7f50' : '#70a1ff');
+          if (Math.random() < 0.2) {
+            createDust(p.x, p.y, p.team === 'rover' ? '#ff7f50' : '#2e86de');
           }
         }
 
-        // Boundaries check
-        if (p.x - p.radius < 0) { p.x = p.radius; p.vx = -p.vx * 0.4; }
-        if (p.x + p.radius > CANVAS_W) { p.x = CANVAS_W - p.radius; p.vx = -p.vx * 0.4; }
-        if (p.y - p.radius < 0) { p.y = p.radius; p.vy = -p.vy * 0.4; }
-        if (p.y + p.radius > CANVAS_H) { p.y = CANVAS_H - p.radius; p.vy = -p.vy * 0.4; }
-
-        // --- Tile Painting ---
-        const col = Math.floor(p.x / CELL_W);
-        const row = Math.floor(p.y / CELL_H);
-        if (col >= 0 && col < GRID_COLS && row >= 0 && row < GRID_ROWS) {
-          const expectedVal = p.team === 'rover' ? 1 : 2;
-          if (grid.current[row][col] !== expectedVal) {
-            grid.current[row][col] = expectedVal;
-            playSynthSound('capture');
+        const clampMargin = 10;
+        if (!p.inArena) {
+          if (p.x > ARENA_X + clampMargin && p.x < ARENA_X + ARENA_W - clampMargin &&
+              p.y > ARENA_Y + clampMargin && p.y < ARENA_Y + ARENA_H - clampMargin) {
+            p.inArena = true;
           }
         }
+
+        if (p.inArena) {
+          if (p.x < ARENA_X + clampMargin) { p.x = ARENA_X + clampMargin; p.vx *= -0.5; }
+          if (p.x > ARENA_X + ARENA_W - clampMargin) { p.x = ARENA_X + ARENA_W - clampMargin; p.vx *= -0.5; }
+          if (p.y < ARENA_Y + clampMargin) { p.y = ARENA_Y + clampMargin; p.vy *= -0.5; }
+          if (p.y > ARENA_Y + ARENA_H - clampMargin) { p.y = ARENA_Y + ARENA_H - clampMargin; p.vy *= -0.5; }
+        } else {
+          if (p.x < p.radius) { p.x = p.radius; p.vx *= -0.5; }
+          if (p.x > CANVAS_W - p.radius) { p.x = CANVAS_W - p.radius; p.vx *= -0.5; }
+          if (p.y < p.radius) { p.y = p.radius; p.vy *= -0.5; }
+          if (p.y > CANVAS_H - p.radius) { p.y = CANVAS_H - p.radius; p.vy *= -0.5; }
+        }
+
+        if (p.inArena && p.lastX !== undefined && p.lastY !== undefined && paintCtxRef.current) {
+          const pCtx = paintCtxRef.current;
+          pCtx.strokeStyle = p.team === 'rover' ? '#f47c19' : '#2e86de';
+          pCtx.lineWidth = 32;
+          pCtx.lineCap = 'round';
+          pCtx.lineJoin = 'round';
+          pCtx.beginPath();
+          pCtx.moveTo(p.lastX - ARENA_X, p.lastY - ARENA_Y);
+          pCtx.lineTo(p.x - ARENA_X, p.y - ARENA_Y);
+          pCtx.stroke();
+        }
+        
+        p.lastX = p.x;
+        p.lastY = p.y;
+
+        items.current = items.current.filter(item => {
+          const dist = Math.hypot(item.x - p.x, item.y - p.y);
+          if (dist < p.radius + item.radius) {
+            playSynthSound('powerup');
+            if (item.type === 'bomb') {
+              paintCircle(p.x, p.y, 80, p.team);
+              shakeIntensity.current = 10;
+              playSynthSound('explosion');
+              for (let k = 0; k < 20; k++) {
+                createDust(p.x, p.y, p.team === 'rover' ? '#f47c19' : '#2e86de', (Math.random()-0.5)*10, (Math.random()-0.5)*10, 8);
+              }
+            } else if (item.type === 'bullet') {
+              playSynthSound('shoot');
+              const pSpd = 12;
+              projectiles.current.push({
+                id: itemIdCounter.current++,
+                team: p.team,
+                x: p.x,
+                y: p.y,
+                vx: Math.cos(p.angle) * pSpd,
+                vy: Math.sin(p.angle) * pSpd,
+                life: 60
+              });
+            }
+            return false;
+          }
+          return true;
+        });
       });
 
-      // --- Collisions & Stuns ---
       const players = entities.current;
       for (let i = 0; i < players.length; i++) {
         for (let j = i + 1; j < players.length; j++) {
@@ -312,11 +501,10 @@ export default function MarsTrialsPage() {
 
           const dx = p2.x - p1.x;
           const dy = p2.y - p1.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+          const dist = Math.hypot(dx, dy);
           const minDist = p1.radius + p2.radius;
 
           if (dist < minDist) {
-            // Push apart physics
             const angle = Math.atan2(dy, dx);
             const overlap = minDist - dist;
             
@@ -328,42 +516,28 @@ export default function MarsTrialsPage() {
             p2.x += pushX;
             p2.y += pushY;
 
-            // Bounce velocities
-            const speedScale = 4.5;
+            const speedScale = 5;
             p1.vx = -Math.cos(angle) * speedScale;
             p1.vy = -Math.sin(angle) * speedScale;
             p2.vx = Math.cos(angle) * speedScale;
             p2.vy = Math.sin(angle) * speedScale;
 
-            // Opponent stun triggers
             if (p1.team !== p2.team) {
-              p1.stunTimer = 48; // 0.8s
+              p1.stunTimer = 48;
               p2.stunTimer = 48;
-              
               shakeIntensity.current = 8;
               playSynthSound('stun');
               
-              // Spark particles
               for (let k = 0; k < 12; k++) {
                 const burstAngle = Math.random() * Math.PI * 2;
                 const burstSpd = 2 + Math.random() * 4;
-                particles.current.push({
-                  x: (p1.x + p2.x) / 2,
-                  y: (p1.y + p2.y) / 2,
-                  vx: Math.cos(burstAngle) * burstSpd,
-                  vy: Math.sin(burstAngle) * burstSpd,
-                  radius: 3 + Math.random() * 3,
-                  alpha: 1,
-                  decay: 0.04,
-                  color: '#ffd200'
-                });
+                createDust((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, '#ffd200', Math.cos(burstAngle) * burstSpd, Math.sin(burstAngle) * burstSpd, 4);
               }
             }
           }
         }
       }
 
-      // Update particles
       particles.current = particles.current.filter(p => {
         p.x += p.vx;
         p.y += p.vy;
@@ -371,36 +545,26 @@ export default function MarsTrialsPage() {
         return p.alpha > 0;
       });
 
-      // Update live capture percents
-      let roversCount = 0;
-      let dronesCount = 0;
-      for (let r = 0; r < GRID_ROWS; r++) {
-        for (let c = 0; c < GRID_COLS; c++) {
-          if (grid.current[r][c] === 1) roversCount++;
-          else if (grid.current[r][c] === 2) dronesCount++;
-        }
+      // Update UI scores once per second
+      if (frameCount.current % 60 === 0) {
+        calculateScores();
       }
-      const totalTiles = GRID_COLS * GRID_ROWS;
-      setRoverPct(Math.round((roversCount / totalTiles) * 100));
-      setDronePct(Math.round((dronesCount / totalTiles) * 100));
     };
 
-    const createDust = (x: number, y: number, color: string) => {
+    const createDust = (x: number, y: number, color: string, vx?: number, vy?: number, radius?: number) => {
       particles.current.push({
-        x,
-        y,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: (Math.random() - 0.5) * 1.5,
-        radius: 2 + Math.random() * 4,
-        alpha: 0.7,
-        decay: 0.03,
+        x, y,
+        vx: vx !== undefined ? vx : (Math.random() - 0.5) * 1.5,
+        vy: vy !== undefined ? vy : (Math.random() - 0.5) * 1.5,
+        radius: radius || (2 + Math.random() * 4),
+        alpha: 0.8,
+        decay: 0.04,
         color
       });
     };
 
     tickTimer = setInterval(tick, 1000 / 60);
 
-    // Clock
     clockTimer = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) {
@@ -420,23 +584,16 @@ export default function MarsTrialsPage() {
     };
   }, [gameState]);
 
-  // Game over post scores
   const handleGameOver = async () => {
     setGameState('FINISHED');
     playSynthSound('win');
 
-    // Determine final percentages
-    let roversCount = 0;
-    let dronesCount = 0;
-    for (let r = 0; r < GRID_ROWS; r++) {
-      for (let c = 0; c < GRID_COLS; c++) {
-        if (grid.current[r][c] === 1) roversCount++;
-        else if (grid.current[r][c] === 2) dronesCount++;
-      }
-    }
-    const totalTiles = GRID_COLS * GRID_ROWS;
-    const finalRover = Math.round((roversCount / totalTiles) * 100);
-    const finalDrone = Math.round((dronesCount / totalTiles) * 100);
+    const scores = calculateScores();
+    if (!scores) return;
+
+    const { red, blue, total } = scores;
+    const finalRover = Math.round((red / total) * 100);
+    const finalDrone = Math.round((blue / total) * 100);
 
     let victor: 'ROVER' | 'DRONE' | 'TIE' = 'TIE';
     let winP = finalRover;
@@ -473,13 +630,10 @@ export default function MarsTrialsPage() {
         if (response.ok) {
           setIsSubmitted(true);
         }
-      } catch (err) {
-        console.error("Error submitting victory stats:", err);
-      }
+      } catch (err) {}
     }
   };
 
-  // Canvas loop rendering
   useEffect(() => {
     let animationFrameId: number;
 
@@ -489,7 +643,6 @@ export default function MarsTrialsPage() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Handle screen shake
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
       ctx.save();
@@ -501,44 +654,66 @@ export default function MarsTrialsPage() {
         if (shakeIntensity.current < 0.4) shakeIntensity.current = 0;
       }
 
-      // 1. Draw painted grid tiles ("Astroneer" themed sand landscape)
-      for (let r = 0; r < GRID_ROWS; r++) {
-        for (let c = 0; c < GRID_COLS; c++) {
-          const tx = c * CELL_W;
-          const ty = r * CELL_H;
-          const state = grid.current[r] ? grid.current[r][c] : 0;
-
-          if (state === 1) {
-            ctx.fillStyle = '#ff4757'; // Team Rover Red
-          } else if (state === 2) {
-            ctx.fillStyle = '#00f2fe'; // Team Drone Blue
-          } else {
-            // Alternating bright sand/neutral cells
-            ctx.fillStyle = (r + c) % 2 === 0 ? '#ffca96' : '#ffd0a0';
-          }
-
-          ctx.fillRect(tx, ty, CELL_W, CELL_H);
-          ctx.strokeStyle = '#ffe3c8';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(tx, ty, CELL_W, CELL_H);
-        }
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(ARENA_X, ARENA_Y, ARENA_W, ARENA_H, 20);
+      else ctx.rect(ARENA_X, ARENA_Y, ARENA_W, ARENA_H);
+      ctx.clip();
+      
+      if (paintCanvasRef.current) {
+        ctx.drawImage(paintCanvasRef.current, ARENA_X, ARENA_Y);
       }
+      ctx.restore(); 
 
-      // Draw purple low-poly decorative background features
-      ctx.fillStyle = 'rgba(165, 94, 237, 0.08)';
-      ctx.beginPath();
-      ctx.moveTo(0, CANVAS_H);
-      ctx.lineTo(250, CANVAS_H - 140);
-      ctx.lineTo(500, CANVAS_H);
-      ctx.fill();
+      items.current.forEach(item => {
+        item.bob += 0.1;
+        const yOffset = Math.sin(item.bob) * 4;
+        
+        ctx.save();
+        ctx.translate(item.x, item.y + yOffset);
+        
+        ctx.fillStyle = '#ff4757'; // Red for both boxes
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(-14, -14, 28, 28, 6);
+        } else {
+          ctx.rect(-14, -14, 28, 28);
+        }
+        ctx.fill();
+        
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
 
-      ctx.beginPath();
-      ctx.moveTo(CANVAS_W, CANVAS_H);
-      ctx.lineTo(CANVAS_W - 350, CANVAS_H - 180);
-      ctx.lineTo(CANVAS_W - 600, CANVAS_H);
-      ctx.fill();
+        const iconImg = item.type === 'bomb' ? bombImgRef.current : bulletImgRef.current;
+        if (iconImg) {
+          const iconSize = 20; // Fit inside the 28x28 box
+          const aspect = iconImg.width / (iconImg.height || 1);
+          let drawW = iconSize;
+          let drawH = iconSize;
+          if (aspect > 1) {
+            drawH = iconSize / aspect;
+          } else {
+            drawW = iconSize * aspect;
+          }
+          ctx.drawImage(iconImg, -drawW/2, -drawH/2, drawW, drawH);
+        }
+        ctx.restore();
+      });
 
-      // 2. Draw Particles (dust + spark stars)
+      projectiles.current.forEach(proj => {
+        ctx.save();
+        ctx.translate(proj.x, proj.y);
+        ctx.fillStyle = proj.team === 'rover' ? '#f47c19' : '#2e86de';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      });
+
       particles.current.forEach(p => {
         ctx.save();
         ctx.globalAlpha = p.alpha;
@@ -546,107 +721,58 @@ export default function MarsTrialsPage() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = p.alpha * 0.8;
+        ctx.strokeStyle = '#14171d';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
         ctx.restore();
       });
 
-      // 3. Draw Players (Cute Chibi Vehicles)
       entities.current.forEach(p => {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
 
-        const size = p.radius * 2;
-
-        if (p.team === 'rover') {
-          // Draw Rover Chassis (Red/Orange with googly visor, wheels)
-          ctx.fillStyle = '#2d3436'; // Treads background
-          ctx.fillRect(-size / 2 - 2, -size / 2 + 2, size + 4, 6);
-          ctx.fillRect(-size / 2 - 2, size / 2 - 8, size + 4, 6);
-
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 3.5;
-          ctx.fillRect(-size / 2, -size * 0.4, size, size * 0.8);
-          ctx.strokeRect(-size / 2, -size * 0.4, size, size * 0.8);
-
-          // Visor Glass
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(size * 0.15, -size * 0.2, size * 0.3, size * 0.4);
-          ctx.strokeRect(size * 0.15, -size * 0.2, size * 0.3, size * 0.4);
-
-          // Eyes
-          ctx.fillStyle = 'var(--border-comic)';
-          ctx.beginPath();
-          ctx.arc(size * 0.3, -size * 0.08, 2.5, 0, Math.PI * 2);
-          ctx.arc(size * 0.3, size * 0.08, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-
+        const img = p.team === 'rover' ? roverImgRef.current : droneImgRef.current;
+        const size = p.radius * 2.5; 
+        if (img) {
+          const aspect = img.width / (img.height || 1);
+          let drawW = size;
+          let drawH = size;
+          if (aspect > 1) {
+            drawH = size / aspect;
+          } else {
+            drawW = size * aspect;
+          }
+          ctx.drawImage(img, -drawW/2, -drawH/2, drawW, drawH);
         } else {
-          // Draw Drone Chassis (Cyan/Purple with spinning prop blades)
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 3.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.radius * 0.85, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Blades cross bar
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(-size * 0.5, 0); ctx.lineTo(size * 0.5, 0);
-          ctx.moveTo(0, -size * 0.5); ctx.lineTo(0, size * 0.5);
-          ctx.stroke();
-
-          // Spinning prop blades
-          ctx.save();
-          ctx.rotate(Date.now() * 0.015);
-          ctx.fillStyle = '#747d8c';
-          ctx.fillRect(-size * 0.5 - 3, -1.5, 6, 3);
-          ctx.fillRect(size * 0.5 - 3, -1.5, 6, 3);
-          ctx.fillRect(-1.5, -size * 0.5 - 3, 3, 6);
-          ctx.fillRect(-1.5, size * 0.5 - 3, 3, 6);
-          ctx.restore();
-
-          // Visor
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(p.radius * 0.2, 0, 8, -Math.PI / 2, Math.PI / 2);
-          ctx.fill();
-          ctx.stroke();
-          
-          // Eye dots
-          ctx.fillStyle = 'var(--border-comic)';
-          ctx.beginPath();
-          ctx.arc(p.radius * 0.2 + 2, -2.5, 1.8, 0, Math.PI * 2);
-          ctx.arc(p.radius * 0.2 + 2, 2.5, 1.8, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = p.team === 'rover' ? '#f47c19' : '#2e86de';
+          ctx.beginPath(); ctx.arc(0,0, p.radius, 0, Math.PI*2); ctx.fill();
         }
 
-        ctx.restore();
-
-        // 4. Stun dizzy stars overlay
         if (p.stunTimer > 0) {
+          ctx.restore();
           ctx.save();
-          ctx.translate(p.x, p.y - p.radius - 8);
+          ctx.translate(p.x, p.y - p.radius - 12);
           ctx.rotate(Date.now() * 0.012);
           
           ctx.fillStyle = '#fcd34d';
           for (let sIdx = 0; sIdx < 3; sIdx++) {
             const starAngle = (sIdx * Math.PI * 2) / 3;
-            const sx = Math.cos(starAngle) * 12;
-            const sy = Math.sin(starAngle) * 6;
+            const sx = Math.cos(starAngle) * 16;
+            const sy = Math.sin(starAngle) * 8;
             ctx.beginPath();
-            ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+            ctx.arc(sx, sy, 4, 0, Math.PI * 2);
             ctx.fill();
+            ctx.strokeStyle = '#14171d';
+            ctx.lineWidth = 2;
+            ctx.stroke();
           }
-          ctx.restore();
         }
+        ctx.restore();
       });
 
       ctx.restore();
-
       animationFrameId = requestAnimationFrame(render);
     };
 
@@ -669,33 +795,32 @@ export default function MarsTrialsPage() {
           <div className={styles.gameSubtitle}>2v2 Territory Control Chaos</div>
         </div>
 
-        {/* HUD dashboard displaying live painted score percentages */}
         <div className={styles.dashboard}>
-          <div className={`${styles.teamScore} ${styles.teamRovers}`}>
+          <div className={`${styles.teamScore} ${styles.teamDrones}`}>
             <span className={styles.teamName}>
-              🔴 TEAM ROVER
+              🔵 TEAM DRONE
             </span>
-            <span className={styles.teamPercentage}>{roverPct}%</span>
-            <span className={styles.lobbySubtext} style={{ color: '#ff6b81' }}>{rover1Name} & {rover2Name}</span>
+            <span className={styles.teamPercentage}>{dronePct}%</span>
+            <span className={styles.lobbySubtext} style={{ color: '#2e86de' }}>{drone1Name} & {drone2Name}</span>
           </div>
 
           <div className={styles.timerContainer}>
             <div className={styles.timerVal}>{timeLeft}s</div>
           </div>
 
-          <div className={`${styles.teamScore} ${styles.teamDrones}`}>
+          <div className={`${styles.teamScore} ${styles.teamRovers}`}>
             <span className={styles.teamName}>
-              🔵 TEAM DRONE
+              🔴 TEAM ROVER
             </span>
-            <span className={styles.teamPercentage}>{dronePct}%</span>
-            <span className={styles.lobbySubtext} style={{ color: '#70a1ff' }}>{drone1Name} & {drone2Name}</span>
+            <span className={styles.teamPercentage}>{roverPct}%</span>
+            <span className={styles.lobbySubtext} style={{ color: '#f47c19' }}>{rover1Name} & {rover2Name}</span>
           </div>
         </div>
       </div>
 
+      <div className={styles.arenaBounds} />
       <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H} className={styles.canvas} />
 
-      {/* Lobby Form */}
       {gameState === 'LOBBY' && (
         <div className={styles.overlay}>
           <h2 className={styles.overlayTitle}>ENTER MARS TEAM CREWS</h2>
@@ -706,44 +831,11 @@ export default function MarsTrialsPage() {
           >
             <div className={styles.teamSetupBox}>
               
-              {/* Team Rover input fields */}
-              <div className={`${styles.teamColumn} ${styles.roversCol}`}>
-                <span className={styles.teamColHeader} style={{ color: '#ff4757' }}>Team Rover (Red/Orange)</span>
-                
-                <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#ff4757' }}>ROVER 1 PILOT (WASD):</label>
-                  <input
-                    type="text"
-                    value={rover1Name}
-                    onChange={(e) => setRover1Name(e.target.value.substring(0, 10).toUpperCase())}
-                    className={styles.inputName}
-                    required
-                  />
-                </div>
-
-                <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffa502' }}>ROVER 2 PILOT (8-5-4-6):</label>
-                  <input
-                    type="text"
-                    value={rover2Name}
-                    onChange={(e) => setRover2Name(e.target.value.substring(0, 10).toUpperCase())}
-                    className={styles.inputName}
-                    required
-                  />
-                </div>
-
-                <div style={{ marginTop: '5px' }}>
-                  <div className={styles.controlRow}><span>Rover 1 Steering</span><span className={styles.keyCap}>WASD</span></div>
-                  <div className={styles.controlRow}><span>Rover 2 Steering</span><span className={styles.keyCap}>8-5-4-6</span></div>
-                </div>
-              </div>
-
-              {/* Team Drone input fields */}
               <div className={`${styles.teamColumn} ${styles.dronesCol}`}>
-                <span className={styles.teamColHeader} style={{ color: '#00f2fe' }}>Team Drone (Cyan/Purple)</span>
+                <span className={styles.teamColHeader} style={{ color: '#2e86de' }}>Team Drone (Blue / Left)</span>
 
                 <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#00f2fe' }}>DRONE 1 PILOT (TFGH):</label>
+                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#2e86de' }}>DRONE 1 PILOT (W-A-S-D):</label>
                   <input
                     type="text"
                     value={drone1Name}
@@ -754,7 +846,7 @@ export default function MarsTrialsPage() {
                 </div>
 
                 <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#a55eed' }}>DRONE 2 PILOT (1-2-3-DECIMAL):</label>
+                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#a55eed' }}>DRONE 2 PILOT (Numpad 8-5-7-6):</label>
                   <input
                     type="text"
                     value={drone2Name}
@@ -765,15 +857,48 @@ export default function MarsTrialsPage() {
                 </div>
 
                 <div style={{ marginTop: '5px' }}>
-                  <div className={styles.controlRow}><span>Drone 1 Steering</span><span className={styles.keyCap}>TFGH</span></div>
-                  <div className={styles.controlRow}><span>Drone 2 Steering</span><span className={styles.keyCap}>1-2-3-Decimal</span></div>
+                  <div className={styles.controlRow}><span>Drone 1 Steering</span><span className={styles.keyCap}>WASD</span></div>
+                  <div className={styles.controlRow}><span>Drone 2 Steering</span><span className={styles.keyCap}>8-5-7-6</span></div>
+                </div>
+              </div>
+
+              <div className={`${styles.teamColumn} ${styles.roversCol}`}>
+                <span className={styles.teamColHeader} style={{ color: '#f47c19' }}>Team Rover (Orange / Right)</span>
+                
+                <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#f47c19' }}>ROVER 1 PILOT (Y-G-H-J):</label>
+                  <input
+                    type="text"
+                    value={rover1Name}
+                    onChange={(e) => setRover1Name(e.target.value.substring(0, 10).toUpperCase())}
+                    className={styles.inputName}
+                    required
+                  />
+                </div>
+
+                <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <label style={{ fontSize: '9px', fontWeight: 'bold', color: '#ffa502' }}>ROVER 2 PILOT (Numpad 0-2-1-3):</label>
+                  <input
+                    type="text"
+                    value={rover2Name}
+                    onChange={(e) => setRover2Name(e.target.value.substring(0, 10).toUpperCase())}
+                    className={styles.inputName}
+                    required
+                  />
+                </div>
+
+                <div style={{ marginTop: '5px' }}>
+                  <div className={styles.controlRow}><span>Rover 1 Steering</span><span className={styles.keyCap}>YGHJ</span></div>
+                  <div className={styles.controlRow}><span>Rover 2 Steering</span><span className={styles.keyCap}>0-2-1-3</span></div>
                 </div>
               </div>
 
             </div>
 
             <p className={styles.instructions}>
-              Steer over map grid tiles to capture territory. Hit opponents of the other team to stun them for 0.8 seconds! The team with the most painted territory at 90s wins.
+              Start at your stations! Drive into the arena to paint tiles.<br/>
+              Grab Bomb (B) and Bullet (►) drops for auto-bursts.<br/>
+              Hit opponents to stun them for 0.8 seconds.
             </p>
 
             <button type="submit" className={styles.startButton}>
@@ -783,7 +908,6 @@ export default function MarsTrialsPage() {
         </div>
       )}
 
-      {/* Finished Screen */}
       {gameState === 'FINISHED' && (
         <div className={styles.overlay}>
           <div className={styles.scoreForm}>
@@ -793,7 +917,7 @@ export default function MarsTrialsPage() {
                 GRID LOCK TIE!
               </h2>
             ) : (
-              <h2 className={styles.winningTeamName} style={{ color: winnerTeam === 'ROVER' ? '#ff4757' : '#00f2fe' }}>
+              <h2 className={styles.winningTeamName} style={{ color: winnerTeam === 'ROVER' ? '#f47c19' : '#2e86de' }}>
                 {winnerTeam === 'ROVER' ? 'TEAM ROVER WINS!' : 'TEAM DRONE WINS!'}
               </h2>
             )}
