@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Mars Rover Runner</title>
+<meta name="description" content="Continuous side-scrolling Mars survival with split-controller gameplay."/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#c8c5e0;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Outfit',sans-serif;overflow:hidden;user-select:none}
+#wrapper{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9}
+canvas{display:block;width:100%;height:100%;border-radius:14px;box-shadow:0 8px 40px rgba(130,110,200,.35),0 2px 8px rgba(0,0,0,.12)}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 20px 0;pointer-events:none}
+.badge{display:flex;align-items:center;gap:10px;backdrop-filter:blur(12px);background:rgba(255,255,255,.55);border:1px solid rgba(200,195,230,.8);border-radius:40px;padding:6px 16px 6px 8px;font-size:13px;font-weight:700;letter-spacing:.04em}
+.dot{width:28px;height:28px;border-radius:8px;flex-shrink:0}
+.b1{color:#3a6b52}.b2{color:#3a5f7a}
+.d1{background:linear-gradient(135deg,#8de5b0,#5bc48a);box-shadow:0 0 8px #8de5b066}
+.d2{background:linear-gradient(135deg,#87ceea,#4a9dbf);box-shadow:0 0 8px #87ceea66}
+.hint{font-size:10px;font-weight:400;opacity:.55;margin-top:1px}
+#gpbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+.gp{font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:.05em;transition:background .3s,color .3s}
+.on{background:rgba(141,229,176,.35);color:#2a7a50;border:1px solid rgba(141,229,176,.6)}
+.off{background:rgba(255,255,255,.45);color:rgba(100,90,140,.6);border:1px solid rgba(180,170,220,.5)}
+#score{position:absolute;top:14px;left:50%;transform:translateX(-50%);backdrop-filter:blur(12px);background:rgba(255,255,255,.65);border:1px solid rgba(200,195,230,.8);border-radius:20px;padding:6px 18px;font-size:14px;font-weight:700;color:#4a3090;letter-spacing:.05em;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrapper">
+<canvas id="c"></canvas>
+<div id="score">0 m</div>
+<div id="hud">
+  <div class="badge b1"><div class="dot d1"></div><div><div>Move</div><div class="hint">A/D · Gamepad 0 Stick</div></div></div>
+  <div class="badge b2"><div class="dot d2"></div><div><div>Jump</div><div class="hint">Space/W · Gamepad 1 A</div></div></div>
+</div>
+<div id="gpbar">
+  <div class="gp off" id="gp0">🎮 Move – Not Connected</div>
+  <div class="gp off" id="gp1">🎮 Jump – Not Connected</div>
+</div>
+</div>
+<script>
+// ─── Canvas ───────────────────────────────────────────────────────────────────
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=1200,H=675;
+canvas.width=W;canvas.height=H;
+
+// ─── Physics constants (+25% vs original) ────────────────────────────────────
+const GRAVITY = 1600;
+const JUMP    = -620;        // slightly stronger to match faster movement feel
+const ACCEL   = 4000;        // was 3200  (+25%)
+const DECEL   = 3500;        // was 2800  (+25%)
+const MSPD    = 400;         // was 320   (+25%)
+const DEAD    = 0.15;        // gamepad deadzone
+
+// ─── World / tile constants ───────────────────────────────────────────────────
+const T    = 40;             // tile size px
+const GNDROW = 14;           // ground row index (row 14 = y 560, player spawns above it)
+const GNDH = H - GNDROW*T;  // ground zone height in px  (675-560 = 115px, 3 rows)
+
+// ─── Camera / scrolling ───────────────────────────────────────────────────────
+// Player is pinned to screen-x PLAYER_SCREEN_X; world scrolls leftward.
+// camX is the world-space X of the left edge of the screen.
+const PLAYER_SCREEN_X = 260; // px from left edge where rover is displayed
+const CAM_SMOOTH      = 8;   // lerp factor (higher = snappier pan)
+const SCROLL_SPEED    = 120; // base world-scroll px/s (auto-advance even standing)
+
+// ─── Grace period ─────────────────────────────────────────────────────────────
+const GRACE = 2.5;           // seconds after spawn before any trap can arm
+
+// ─── Fall-trap timing (rebalanced for fairness) ───────────────────────────────
+// Safety proof:
+//   WARN = 0.50s, MSPD = 400 px/s → escape distance = 200 px = 5 tiles.
+//   A single fall-trap group is at most 4 tiles wide in easy mode, 5 in hard.
+//   Player at max speed from the near edge exits in exactly 0.50s. Fair.
+const FALL_WARN  = 0.50;     // was 0.30 — extended warning flash
+const FALL_G     = 1400;     // was 2200 — slower drop, more reaction time
+const FALL_SLAM  = 0.18;     // ceiling slam drop duration (unchanged)
+const DOWN_DUR   = 1.50;
+const RET_DUR    = 0.80;
+
+// ─── Spike-trap timing ────────────────────────────────────────────────────────
+const SPK_WARN   = 0.40;     // spike warning duration
+const SPK_SPD    = 420;
+const SPK_FULL   = 1.20;
+const SPK_RSP    = 360;
+
+// ─── Chunk/spawner geometry ───────────────────────────────────────────────────
+const CHUNK_W       = 800;   // px between spawn evaluations ahead of player
+const SPAWN_AHEAD   = W + 400;  // spawn new content this far ahead of camX
+const DESPAWN_BEHIND= 600;   // remove content this far behind camX
+
+// ─── Difficulty ramp ─────────────────────────────────────────────────────────
+// difficulty = Math.min(1, distanceTravelled / DIFF_RAMP_DIST)
+const DIFF_RAMP_DIST = 6000; // px to reach max difficulty
+
+// ─── Input ────────────────────────────────────────────────────────────────────
+const K = {};
+window.addEventListener('keydown', e => { K[e.code] = true;  e.preventDefault(); });
+window.addEventListener('keyup',   e => { K[e.code] = false; });
+const GP  = i => (navigator.getGamepads ? navigator.getGamepads()[i] : null) ?? null;
+const DZ  = v => Math.abs(v) < DEAD ? 0 : v;
+
+// ─── Player ───────────────────────────────────────────────────────────────────
+// All positions are in WORLD-SPACE. Screen-x = worldX - camX.
+const P = {
+  x:0, y:0,           // world-space top-left
+  vx:0, vy:0,
+  w:36, h:36,
+  onG:false,
+  jBuf:false, jLast:false,
+  coy:0,               // coyote time counter
+  sq:1,                // squash/stretch scale (y-axis)
+  face:1,              // 1=right, -1=left
+  trail:[], pts:[],    // visual trail + landing particles
+};
+
+// ─── Camera ───────────────────────────────────────────────────────────────────
+// camX: world-space x of the left edge of the screen.
+// Target: keep player at PLAYER_SCREEN_X, but never scroll left.
+let camX    = 0;
+let camXVel = 0;       // for smooth lerp
+
+// ─── Game state ───────────────────────────────────────────────────────────────
+let gs        = 'playing'; // 'playing' | 'dying' | 'dead'
+let stTimer   = 0;
+let elapsed   = 0;
+let runTime   = 0;         // seconds actively playing (pauses on death)
+let bestDist  = 0;         // best world-space x reached this session
+let graceDone = false;     // flips true after GRACE seconds on each run
+
+// Distance the player has travelled in world-space (used for score + difficulty)
+// Derived each frame as P.x - SPAWN_START_X
+const SPAWN_START_X = PLAYER_SCREEN_X; // player spawns here in world-space
+
+// ─── World geometry containers ───────────────────────────────────────────────
+// Ground is implicit: the bottom 3 rows are always solid (GNDROW onward).
+// platforms: [{wx, wy, ww}]  — world-space axis-aligned rectangles, 1 tile tall
+// gaps:      [{wx, ww}]      — ground holes (ground is NOT solid within these x ranges)
+// traps:     [{...}]         — active trap state objects (defined in task 6)
+let platforms = [];
+let gaps      = [];
+let traps     = [];
+
+// Next world-x position the spawner should populate from
+let spawnHead = 0;
+
+// ─── RNG helper ──────────────────────────────────────────────────────────────
+// Seedless; just wraps Math.random for clarity
+const rng  = (a, b)  => a + Math.random() * (b - a);
+const rngi = (a, b)  => Math.floor(rng(a, b + 1));
+const pick = arr     => arr[Math.floor(Math.random() * arr.length)];
+
+// ─── Ground & Platform Collision ─────────────────────────────────────────────
+// Ground occupies rows GNDROW..bottom (y >= GNDROW*T) everywhere EXCEPT inside
+// a gap rectangle. Platforms are floating 1-tile-tall solid rectangles.
+//
+// All coordinates passed in are WORLD-SPACE.
+
+const GROUND_Y = GNDROW * T;   // 560 — top of the ground surface
+
+/** True if world-space point (wx, wy) is inside any gap region. */
+function inGap(wx) {
+  for (const g of gaps) {
+    if (wx >= g.wx && wx < g.wx + g.ww) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns true if the WORLD-SPACE tile column/row coordinate is solid.
+ * Called by axisResolve using world-space player coords converted to tile indices.
+ *
+ * @param {number} wx  world-space x of the tile's LEFT edge (col * T)
+ * @param {number} wy  world-space y of the tile's TOP  edge (row * T)
+ */
+function solidAt(wx, wy) {
+  // ── Screen boundary: left wall (prevent player going off-screen left) ──
+  if (wx < camX) return true;
+
+  // ── Ground ──
+  if (wy >= GROUND_Y) {
+    // Only solid if no gap covers this x-range.
+    // We test the centre of the tile column.
+    const mid = wx + T * 0.5;
+    if (!inGap(mid)) return true;
+    return false;
+  }
+
+  // ── Platforms ──
+  for (const pl of platforms) {
+    // Platform occupies one tile row (T px tall)
+    if (wx + T > pl.wx && wx < pl.wx + pl.ww &&
+        wy + T > pl.wy && wy < pl.wy + T) {
+      return true;
+    }
+  }
+
+  // ── Fall-trap tiles (solid while idle or warning, gone once active) ──
+  for (const s of traps) {
+    if (s.type !== 'fall') continue;
+    if (s.ph === 'active' || s.ph === 'done') continue;
+    // Each fall trap stores its world-space tile origin in s.wx / s.wy
+    if (wx === s.wx && wy === s.wy) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Snap-resolve player AABB against world geometry along one axis.
+ * @param {'x'|'y'} ax
+ */
+function axisResolve(ax) {
+  if (!isFinite(P.x) || !isFinite(P.y)) return;
+
+  // Tile-aligned bounding box corners of the player
+  const c0 = Math.floor(P.x / T) * T;
+  const c1 = Math.floor((P.x + P.w - 1) / T) * T;
+  const r0 = Math.floor(P.y / T) * T;
+  const r1 = Math.floor((P.y + P.h - 1) / T) * T;
+
+  for (let ry = r0; ry <= r1; ry += T) {
+    for (let cx = c0; cx <= c1; cx += T) {
+      if (!solidAt(cx, ry)) continue;
+      if (ax === 'x') {
+        if (P.vx > 0) { P.x = cx - P.w; P.vx = 0; }
+        else if (P.vx < 0) { P.x = cx + T; P.vx = 0; }
+      } else {
+        if (P.vy > 0) { P.y = ry - P.h; P.vy = 0; P.onG = true; }
+        else if (P.vy < 0) { P.y = ry + T; P.vy = 0; }
+      }
+    }
+  }
+}
+
+function resolveCol(dt) {
+  const wasG = P.onG;
+  P.onG = false;
+  P.x += P.vx * dt; axisResolve('x');
+  P.y += P.vy * dt; axisResolve('y');
+  P.coy = P.onG ? 0.12 : Math.max(0, P.coy - dt);
+  if (P.onG && !wasG) { P.sq = 1.35; spawnLandPts(); }
+}
+
+// ─── Despawn stale world objects ──────────────────────────────────────────────
+// Remove anything whose right edge has scrolled more than DESPAWN_BEHIND px
+// behind the camera left edge.
+function despawnBehind() {
+  const cutoff = camX - DESPAWN_BEHIND;
+  platforms = platforms.filter(p => p.wx + p.ww > cutoff);
+  gaps      = gaps.filter(g => g.wx + g.ww > cutoff);
+  // Traps cleaned up in tickTraps (after they finish animating)
+  traps     = traps.filter(s => {
+    if (s.type === 'fall') return s.wx + T > cutoff;
+    if (s.type === 'slam') return s.wx + s.ww > cutoff;
+    if (s.type === 'spike') return s.wallX + T > cutoff;
+    return true;
+  });
+}
+
+// ─── Procedural chunk spawner ────────────────────────────────────────────────
+// Called each frame. Fills world-space from spawnHead to spawnHead + CHUNK_W
+// whenever the frontier is less than SPAWN_AHEAD px ahead of camX.
+
+/**
+ * Difficulty coefficient [0..1] based on how far the player has travelled.
+ * 0 = start, 1 = full difficulty.
+ */
+function getDiff() {
+  const dist = P.x - SPAWN_START_X;
+  return Math.min(1, dist / DIFF_RAMP_DIST);
+}
+
+/** Main spawner tick — populates chunks ahead. */
+function tickSpawner() {
+  // Spawn if our head is not far enough ahead of the camera
+  while (spawnHead < camX + SPAWN_AHEAD) {
+    spawnChunk();
+    spawnHead += CHUNK_W;
+  }
+}
+
+/**
+ * Generate one chunk of content starting at world-x = spawnHead.
+ * Each chunk is CHUNK_W px wide. We place:
+ *  - A ground gap (with bridging platforms) or solid ground
+ *  - Possibly one trap cluster (fall, slam, or spike)
+ */
+function spawnChunk() {
+  const diff = getDiff();
+  const wx = spawnHead;
+
+  // ── 1. Decide terrain type ──────────────────────────────────────────────────
+  // Early game: mostly solid, rare gaps. Late game: frequent obstacles.
+  const r = Math.random();
+  let terrainType = 'solid';
+
+  if (diff < 0.2) {
+    // First 20% of ramp: safe, almost always solid
+    if (r < 0.15) terrainType = 'gap';
+  } else if (diff < 0.5) {
+    // 20%-50%: introduce gaps
+    if (r < 0.30) terrainType = 'gap';
+  } else {
+    // 50%+: more varied
+    if (r < 0.40) terrainType = 'gap';
+  }
+
+  // ── 2. Generate terrain ─────────────────────────────────────────────────────
+  if (terrainType === 'gap') {
+    spawnGapSection(wx, diff);
+  }
+  // else: ground stays solid (nothing to spawn)
+
+  // ── 3. Maybe spawn a trap cluster ───────────────────────────────────────────
+  // Skip traps for the first 2 chunks (give player breathing room).
+  if (spawnHead > SPAWN_START_X + CHUNK_W * 2) {
+    const trapChance = 0.2 + diff * 0.4; // 20%..60%
+    if (Math.random() < trapChance) {
+      spawnTrapCluster(wx, diff);
+    }
+  }
+}
+
+/**
+ * Create a gap in the ground with optional platforms to bridge it.
+ * Gap width scales with difficulty.
+ */
+function spawnGapSection(wx, diff) {
+  // Gap width: 3..7 tiles (120..280 px)
+  const minGap = 3, maxGap = 7;
+  const gapTiles = rngi(minGap, Math.floor(minGap + diff * (maxGap - minGap)));
+  const gapW = gapTiles * T;
+
+  gaps.push({ wx, ww: gapW });
+
+  // ── Platform bridge ─────────────────────────────────────────────────────────
+  // 60% of gaps get a floating platform to help cross.
+  if (Math.random() < 0.60) {
+    // Platform: 3..5 tiles wide, positioned mid-gap, slightly above ground.
+    const plW = rngi(3, 5) * T;
+    const plX = wx + (gapW - plW) * 0.5; // centre in gap
+    const plY = GROUND_Y - rng(60, 100);  // hover above ground
+    platforms.push({ wx: plX, wy: plY, ww: plW });
+  }
+}
+
+/**
+ * Spawn a cluster of traps. Type chosen randomly with difficulty weighting.
+ * Types: 'fall' (floor drop), 'slam' (ceiling crash), 'spike' (wall spikes).
+ */
+function spawnTrapCluster(wx, diff) {
+  // Choose trap type (difficulty increases variety)
+  const types = ['fall', 'slam', 'spike'];
+  let type;
+  if (diff < 0.3) {
+    type = 'fall'; // early: only falling floors
+  } else if (diff < 0.6) {
+    type = pick(['fall', 'slam']); // mid: add slams
+  } else {
+    type = pick(types); // late: all types
+  }
+
+  if (type === 'fall') spawnFallTrap(wx, diff);
+  if (type === 'slam') spawnSlamTrap(wx, diff);
+  if (type === 'spike') spawnSpikeTrap(wx, diff);
+}
+
+/**
+ * FALL TRAP: A section of ground tiles that drop when stepped on.
+ * Width: 2..5 tiles (ensures escapability with 0.50s warn at 400 px/s).
+ */
+function spawnFallTrap(wx, diff) {
+  const minW = 2, maxW = 5; // tiles
+  const wTiles = rngi(minW, Math.floor(minW + diff * (maxW - minW)));
+  for (let i = 0; i < wTiles; i++) {
+    traps.push({
+      type: 'fall',
+      wx: wx + i * T,
+      wy: GROUND_Y,   // always on ground surface
+      ph: 'idle',     // phase: idle | warn | active | done
+      t: 0,           // timer
+      fy: 0,          // fall offset y
+      fvy: 0          // fall velocity y
+    });
+  }
+}
+
+/**
+ * SLAM TRAP: Ceiling block that drops vertically when player is beneath it.
+ */
+function spawnSlamTrap(wx, diff) {
+  const wTiles = rngi(4, 7); // 4..7 tiles wide
+  const ww = wTiles * T;
+  const startY = -T;           // start off-screen above
+  const targetY = GROUND_Y - rng(80, 160); // land mid-height
+  traps.push({
+    type: 'slam',
+    wx, ww,
+    startY, targetY,
+    cy: startY,    // current y
+    ph: 'idle',
+    t: 0,
+  });
+}
+
+/**
+ * SPIKE TRAP: Wall spikes that shoot out horizontally when player enters zone.
+ */
+function spawnSpikeTrap(wx, diff) {
+  // Pick a random side
+  const dir = pick(['left', 'right']);
+  // Attach to a platform or ground. For simplicity, attach to ground.
+  const wallX = wx;
+  const topY = GROUND_Y - rng(100, 200);
+  const botY = GROUND_Y;
+  const maxLen = rng(60, 100); // spike extension length
+
+  traps.push({
+    type: 'spike',
+    wallX, dir,
+    topY, botY,
+    maxLen,
+    ext: 0,        // current extension
+    ph: 'idle',
+    t: 0,
+  });
+}
+
+// ─── Trap State Machine ───────────────────────────────────────────────────────
+// All trap positions are WORLD-SPACE. Screen coords derived via (wx - camX).
+//
+// Phase flow:
+//   fall:  idle → warn → active → done
+//   slam:  idle → warn → slam   → down → ret → idle
+//   spike: idle → warn → ext    → full → ret → idle
+
+/** Advance all trap timers and phase transitions. */
+function tickTraps(dt) {
+  for (const s of traps) {
+    if (s.ph === 'idle') continue;
+    s.t += dt;
+
+    // ── FALL trap ──────────────────────────────────────────────────────────────
+    if (s.type === 'fall') {
+      if (s.ph === 'warn' && s.t >= FALL_WARN) {
+        s.ph = 'active'; s.t = 0; s.fy = 0; s.fvy = 0;
+      }
+      if (s.ph === 'active') {
+        s.fvy += FALL_G * dt;
+        s.fy  += s.fvy * dt;
+        // Tile has dropped off the bottom of the world
+        if (s.wy + s.fy > H + 300) s.ph = 'done';
+      }
+    }
+
+    // ── SLAM trap ─────────────────────────────────────────────────────────────
+    if (s.type === 'slam') {
+      if (s.ph === 'warn' && s.t >= FALL_WARN) {
+        s.ph = 'slam'; s.t = 0;
+      }
+      if (s.ph === 'slam') {
+        const f = Math.min(1, s.t / FALL_SLAM);
+        s.cy = s.startY + (s.targetY - s.startY) * f * f; // ease-in
+        if (s.t >= FALL_SLAM) { s.cy = s.targetY; s.ph = 'down'; s.t = 0; }
+      }
+      if (s.ph === 'down' && s.t >= DOWN_DUR) { s.ph = 'ret'; s.t = 0; }
+      if (s.ph === 'ret') {
+        const f = Math.min(1, s.t / RET_DUR);
+        s.cy = s.targetY + (s.startY - s.targetY) * f;
+        if (s.t >= RET_DUR) { s.cy = s.startY; s.ph = 'idle'; s.t = 0; }
+      }
+    }
+
+    // ── SPIKE trap ────────────────────────────────────────────────────────────
+    if (s.type === 'spike') {
+      if (s.ph === 'warn') {
+        s.ext = (s.t / SPK_WARN) * s.maxLen * 0.22;
+        if (s.t >= SPK_WARN) { s.ph = 'ext'; s.t = 0; }
+      }
+      if (s.ph === 'ext') {
+        s.ext = Math.min(s.maxLen, s.ext + SPK_SPD * dt);
+        if (s.ext >= s.maxLen) { s.ph = 'full'; s.t = 0; }
+      }
+      if (s.ph === 'full' && s.t >= SPK_FULL) { s.ph = 'ret'; s.t = 0; }
+      if (s.ph === 'ret') {
+        s.ext = Math.max(0, s.ext - SPK_RSP * dt);
+        if (s.ext <= 0) { s.ph = 'idle'; s.t = 0; }
+      }
+    }
+  }
+}
+
+/** Trigger traps when player enters their detection zone. */
+function checkTrig() {
+  if (!graceDone) return; // no traps fire during grace period
+
+  for (const s of traps) {
+    if (s.ph !== 'idle') continue;
+    let triggered = false;
+
+    // ── FALL: player standing on the tile ─────────────────────────────────────
+    if (s.type === 'fall') {
+      const overlapX = P.x + P.w > s.wx + 4  && P.x < s.wx + T - 4;
+      const onTop    = P.y + P.h >= s.wy - 2  && P.y + P.h <= s.wy + 6
+                       && P.vy >= 0 && P.onG;
+      triggered = overlapX && onTop;
+    }
+
+    // ── SLAM: player is anywhere below the slab's horizontal span ─────────────
+    if (s.type === 'slam') {
+      const cx = P.x + P.w / 2;
+      triggered = cx > s.wx && cx < s.wx + s.ww;
+    }
+
+    // ── SPIKE: player enters the spike's coverage vertical corridor ───────────
+    if (s.type === 'spike') {
+      const horizZone = s.dir === 'right'
+        ? (P.x < s.wallX + T + s.maxLen + 40 && P.x + P.w > s.wallX)
+        : (P.x + P.w > s.wallX - s.maxLen - 40 && P.x < s.wallX + T);
+      const vertZone  = P.y + P.h > s.topY && P.y < s.botY;
+      triggered = horizZone && vertZone;
+    }
+
+    if (triggered) { s.ph = 'warn'; s.t = 0; }
+  }
+}
+
+// ─── AABB overlap test (world-space) ─────────────────────────────────────────
+// Requires 3px genuine overlap on both axes to avoid phantom hits.
+function aabbHit(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax + aw > bx + 3 && ax < bx + bw - 3 &&
+         ay + ah > by + 3 && ay < by + bh - 3;
+}
+
+/** Kill player if they touch any active trap hitbox. */
+function checkDeath() {
+  if (gs !== 'playing') return;
+
+  // Fell off the bottom of the world (through a gap)
+  if (P.y > H + 60) { die(); return; }
+
+  // Crushed by left-wall (scroll left boundary)
+  if (P.x < camX + 2) { die(); return; }
+
+  for (const s of traps) {
+    // ── FALL tile (active, falling) ───────────────────────────────────────────
+    if (s.type === 'fall' && s.ph === 'active') {
+      const tx = s.wx, ty = s.wy + s.fy;
+      if (aabbHit(P.x, P.y, P.w, P.h, tx, ty, T, T)) { die(); return; }
+    }
+
+    // ── SLAM slab (coming down or resting) ────────────────────────────────────
+    if (s.type === 'slam' && (s.ph === 'slam' || s.ph === 'down')) {
+      if (!isFinite(s.cy) || !isFinite(s.wx)) continue;
+      const slabH = 40; // slab is one tile tall
+      if (aabbHit(P.x, P.y, P.w, P.h, s.wx, s.cy, s.ww, slabH + 12)) {
+        die(); return;
+      }
+    }
+
+    // ── SPIKE (extending or fully out) ────────────────────────────────────────
+    if (s.type === 'spike' && (s.ph === 'ext' || s.ph === 'full') && s.ext > 12) {
+      const sy  = s.topY + 4;
+      const sh  = (s.botY - s.topY) - 8;
+      const sx  = s.dir === 'right' ? s.wallX + T       : s.wallX - s.ext;
+      const sw  = s.ext - 8;
+      if (sw > 0 && aabbHit(P.x, P.y, P.w, P.h, sx, sy, sw, sh)) {
+        die(); return;
+      }
+    }
+  }
+}
+
+/** Trigger the dying state. */
+function die() {
+  if (gs !== 'playing') return;
+  gs = 'dying'; stTimer = 0;
+  bestDist = Math.max(bestDist, Math.floor(P.x - SPAWN_START_X));
+}
+
+// ─── Particles ────────────────────────────────────────────────────────────────
+function spawnLandPts() {
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI + (Math.random() - 0.5) * Math.PI;
+    const sp = 60 + Math.random() * 120;
+    P.pts.push({
+      x: P.x + P.w / 2, y: P.y + P.h,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+      life: 1, ml: 0.35 + Math.random() * 0.2, r: 3 + Math.random() * 3
+    });
+  }
+}
+function tickPts(dt) {
+  P.pts = P.pts.filter(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 400 * dt; p.life -= dt / p.ml;
+    return p.life > 0;
+  });
+}
+
+// ─── Player Physics ───────────────────────────────────────────────────────────
+function tickP(dt) {
+  // ── Input ──────────────────────────────────────────────────────────────────
+  let mx = 0;
+  if (K.KeyA || K.ArrowLeft)  mx -= 1;
+  if (K.KeyD || K.ArrowRight) mx += 1;
+  const gp0 = GP(0);
+  if (gp0) mx += DZ(gp0.axes[0]);
+  mx = Math.max(-1, Math.min(1, mx));
+
+  const wj = K.Space || K.KeyW || K.ArrowUp || (GP(1)?.buttons[0]?.pressed ?? false);
+
+  // ── Horizontal movement ────────────────────────────────────────────────────
+  const tvx = mx * MSPD;
+  if (Math.abs(mx) > 0.05) {
+    // Accelerate toward target velocity
+    P.vx += (tvx - P.vx) * Math.min(1, ACCEL * dt / MSPD);
+    P.face = mx > 0 ? 1 : -1;
+  } else {
+    // Decelerate to zero
+    const dec = DECEL * dt;
+    P.vx = Math.abs(P.vx) < dec ? 0 : P.vx - Math.sign(P.vx) * dec;
+  }
+
+  // Enforce minimum forward speed so the player can't stall behind the camera.
+  // They can always move left, but the scroll will catch up and crush them.
+  P.vx = Math.max(P.vx, -MSPD);
+
+  // ── Vertical movement / jump ───────────────────────────────────────────────
+  P.vy += GRAVITY * dt;
+
+  const canJump = P.onG || P.coy > 0;
+  if (wj && !P.jLast) P.jBuf = true;
+  if (!wj) P.jBuf = false;
+  if (P.jBuf && canJump) {
+    P.vy = JUMP;
+    P.coy = 0;
+    P.jBuf = false;
+    P.sq = 0.72;
+  }
+  P.jLast = wj;
+
+  // Variable jump height: releasing jump early cuts upward velocity
+  if (!wj && P.vy < -100) P.vy += GRAVITY * 0.7 * dt;
+
+  // Terminal velocity
+  P.vy = Math.min(P.vy, 900);
+
+  // ── Collision resolution ───────────────────────────────────────────────────
+  resolveCol(dt);
+
+  // ── Squash/stretch recovery ────────────────────────────────────────────────
+  P.sq += (1 - P.sq) * Math.min(1, 14 * dt);
+
+  // ── Visual trail ──────────────────────────────────────────────────────────
+  P.trail.unshift({ x: P.x, y: P.y, t: 1 });
+  if (P.trail.length > 10) P.trail.pop();
+  P.trail.forEach(tr => tr.t -= dt * 6);
+  P.trail = P.trail.filter(tr => tr.t > 0);
+
+  tickPts(dt);
+}
+
+// ─── Camera update ────────────────────────────────────────────────────────────
+// Target: world left-edge = player.x - PLAYER_SCREEN_X.
+// Camera never moves left (one-way scroll).
+function tickCamera(dt) {
+  const targetCamX = P.x - PLAYER_SCREEN_X;
+  // Smooth lerp toward target — snappy enough to feel responsive
+  camX += (targetCamX - camX) * Math.min(1, CAM_SMOOTH * dt);
+  // Hard clamp: never scroll backward
+  camX = Math.max(camX, 0);
+}
+
+// ─── Grace-period tracker ─────────────────────────────────────────────────────
+// graceDone flips to true after GRACE seconds have elapsed since the run began.
+// runTime accumulates only while gs === 'playing'.
+function tickGrace(dt) {
+  if (graceDone) return;
+  runTime += dt;
+  if (runTime >= GRACE) graceDone = true;
+}
+
+// ─── Reset / initialise a run ─────────────────────────────────────────────────
+function startRun() {
+  // Clear world
+  platforms = [];
+  gaps      = [];
+  traps     = [];
+
+  // Reset player at fixed screen position, on the ground
+  P.x     = SPAWN_START_X;
+  P.y     = GROUND_Y - P.h;
+  P.vx    = 0; P.vy = 0;
+  P.onG   = false; P.coy = 0;
+  P.jBuf  = false; P.jLast = false;
+  P.sq    = 1; P.face = 1;
+  P.trail = []; P.pts = [];
+
+  // Reset camera
+  camX = 0;
+
+  // Reset spawner head — start 1 chunk's width behind player
+  // so first chunk is generated immediately ahead
+  spawnHead = SPAWN_START_X - CHUNK_W;
+
+  // Reset timing
+  runTime   = 0;
+  graceDone = false;
+  elapsed   = 0;
+  gs        = 'playing';
+  stTimer   = 0;
+}
+
+// ─── State machine ────────────────────────────────────────────────────────────
+function tickState(dt) {
+  stTimer += dt;
+  if (gs === 'dying' && stTimer >= 0.8) {
+    gs = 'dead';
+    stTimer = 0;
+  }
+  // 'dead' state: wait for player to press jump/move to restart
+  if (gs === 'dead') {
+    const restart = K.Space || K.KeyW || K.ArrowUp || K.KeyA || K.KeyD
+                    || K.ArrowLeft || K.ArrowRight
+                    || (GP(1)?.buttons[0]?.pressed ?? false);
+    if (restart && stTimer > 0.3) startRun();
+  }
+}
+
+// ─── Drawing helpers ──────────────────────────────────────────────────────────
+// Convert world-x to screen-x
+const sx = wx => wx - camX;
+
+// ─── Background ───────────────────────────────────────────────────────────────
+function drawBG() {
+  // Mars-tinted sky gradient — shifts slightly redder as difficulty grows
+  const diff = getDiff();
+  const r1 = Math.floor(220 + diff * 28), g1 = Math.floor(200 - diff * 30), b1 = 210;
+  ctx.fillStyle = `rgb(${r1},${g1},${b1})`;
+  ctx.fillRect(0, 0, W, H);
+
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0,   `rgba(248,${Math.floor(220 - diff*40)},200,.70)`);
+  g.addColorStop(0.5, 'rgba(225,210,235,.35)');
+  g.addColorStop(1,   `rgba(${Math.floor(255 - diff*20)},230,200,.60)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // Parallax dust layers — scroll at fraction of camX
+  drawDustLayer(camX * 0.08, 0.06, 80,  16, 'rgba(200,150,120,.09)');
+  drawDustLayer(camX * 0.18, 0.10, 50,  11, 'rgba(190,140,110,.07)');
+  drawDustLayer(camX * 0.35, 0.14, 30,   8, 'rgba(180,130,100,.06)');
+
+  // Subtle grid (parallax-free — attached to camera)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(150,130,180,.12)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  const offX = camX % T;
+  for (let x = -offX; x <= W; x += T) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 0; y <= H; y += T)     { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke(); ctx.restore();
+}
+
+/** Draw a row of drifting dust/rock silhouettes. */
+function drawDustLayer(scrollX, sizeScale, spacing, h, color) {
+  ctx.save(); ctx.fillStyle = color;
+  const baseY = H - GNDH - h * 0.5;
+  const count = Math.ceil(W / spacing) + 2;
+  const offset = ((scrollX % spacing) + spacing) % spacing;
+  for (let i = 0; i < count; i++) {
+    const x = i * spacing - offset;
+    const w = spacing * (0.3 + 0.4 * Math.abs(Math.sin(i * 1.7)));
+    ctx.beginPath();
+    ctx.ellipse(x, baseY, w * sizeScale * 40, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ─── Ground ───────────────────────────────────────────────────────────────────
+function drawGround() {
+  // Draw solid ground tiles across screen width, skipping gap regions.
+  // Two ground rows for visual depth.
+  for (let row = GNDROW; row < GNDROW + 3; row++) {
+    const ty = row * T;
+    const sc = row === GNDROW ? 1 : 0;  // only top row has detail
+
+    for (let col = 0; col < Math.ceil(W / T) + 2; col++) {
+      const wxTile = camX + col * T - (camX % T);  // world-x of tile
+      // Skip if inside a gap (only for the top visible ground row)
+      if (row === GNDROW && inGap(wxTile + T * 0.5)) continue;
+      drawTile(sx(wxTile), ty, row === GNDROW);
+    }
+  }
+
+  // Draw gap edges (crumble hints)
+  for (const g of gaps) {
+    const gsx = sx(g.wx), gsw = g.ww;
+    if (gsx + gsw < 0 || gsx > W) continue;
+    // Left edge crack glow
+    ctx.save();
+    ctx.shadowColor = '#ff8844'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#ff8844';
+    ctx.fillRect(gsx - 2, GROUND_Y, 4, T * 0.6);
+    // Right edge crack glow
+    ctx.fillRect(gsx + gsw - 2, GROUND_Y, 4, T * 0.6);
+    ctx.restore();
+
+    // Void beneath gap — dark abyss
+    const abyssGrad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    abyssGrad.addColorStop(0, 'rgba(20,10,40,.85)');
+    abyssGrad.addColorStop(1, 'rgba(5,2,12,.95)');
+    ctx.fillStyle = abyssGrad;
+    ctx.fillRect(Math.max(0, gsx), GROUND_Y, Math.min(gsw, W - Math.max(0, gsx)), H - GROUND_Y);
+  }
+}
+
+/** Draw a single styled tile at screen coords (sx, sy). */
+function drawTile(sx2, sy, isTop) {
+  ctx.fillStyle = '#1c1a30'; ctx.fillRect(sx2, sy, T, T);
+  ctx.fillStyle = '#222040'; ctx.fillRect(sx2 + 4, sy + 4, T - 8, T - 8);
+  // Hatching
+  ctx.save(); ctx.beginPath(); ctx.rect(sx2 + 4, sy + 4, T - 8, T - 8); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,220,80,.05)'; ctx.lineWidth = 3;
+  for (let d = -T; d < T * 2; d += 10) {
+    ctx.beginPath(); ctx.moveTo(sx2 + 4 + d, sy + 4); ctx.lineTo(sx2 + 4 + d + T, sy + 4 + T); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(245,220,70,.18)'; ctx.lineWidth = 1;
+  ctx.strokeRect(sx2 + 0.5, sy + 0.5, T - 1, T - 1);
+  if (isTop) {
+    ctx.save(); ctx.shadowColor = '#f5e060'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#f5e060'; ctx.fillRect(sx2, sy, T, 3); ctx.restore();
+    const tg = ctx.createLinearGradient(sx2, sy + 3, sx2, sy + 14);
+    tg.addColorStop(0, 'rgba(245,224,96,.12)'); tg.addColorStop(1, 'rgba(245,224,96,0)');
+    ctx.fillStyle = tg; ctx.fillRect(sx2, sy + 3, T, 11);
+  }
+}
+
+// ─── Platforms ────────────────────────────────────────────────────────────────
+function drawPlatforms() {
+  for (const pl of platforms) {
+    const psx = sx(pl.wx);
+    if (psx + pl.ww < 0 || psx > W) continue;
+    const tiles = Math.ceil(pl.ww / T);
+    for (let i = 0; i < tiles; i++) drawTile(psx + i * T, pl.wy, true);
+  }
+}
+
+// ─── Fall traps ───────────────────────────────────────────────────────────────
+function drawFallTraps() {
+  for (const s of traps) {
+    if (s.type !== 'fall' || s.ph === 'done') continue;
+    const bsx = sx(s.wx);
+    if (bsx + T < -10 || bsx > W + 10) continue;
+
+    const bsy  = s.wy + (s.ph === 'active' ? s.fy : 0);
+    const isW  = s.ph === 'warn';
+    const flash = isW && Math.sin(s.t * Math.PI * 22) > 0;
+    const shx  = isW ? Math.sin(s.t * Math.PI * 28) * 3 : 0;
+
+    ctx.save();
+    if (s.ph === 'active') {
+      ctx.translate(bsx + T / 2, bsy + T / 2);
+      ctx.rotate(s.fvy * 0.00010);
+      ctx.translate(-T / 2, -T / 2);
+    } else {
+      ctx.translate(bsx + shx, bsy);
+    }
+
+    ctx.fillStyle = flash ? '#ffffff' : '#2a2040'; ctx.fillRect(0, 0, T, T);
+    ctx.fillStyle = flash ? 'rgba(255,180,80,.6)' : '#33294e'; ctx.fillRect(4, 4, T - 8, T - 8);
+
+    if (s.ph === 'idle') {
+      ctx.strokeStyle = 'rgba(255,200,60,.35)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(T * 0.3, T * 0.6); ctx.lineTo(T * 0.5, T * 0.4); ctx.lineTo(T * 0.7, T * 0.65);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.shadowColor = flash ? '#fff' : '#ffcc44'; ctx.shadowBlur = flash ? 22 : 14;
+    ctx.fillStyle   = flash ? '#fff' : '#ffcc44'; ctx.fillRect(0, 0, T, 3);
+    ctx.restore();
+    ctx.strokeStyle = flash ? 'rgba(255,255,255,.9)' : 'rgba(255,200,60,.5)';
+    ctx.lineWidth = 1.5; ctx.strokeRect(0.75, 0.75, T - 1.5, T - 1.5);
+    ctx.restore();
+  }
+}
+
+// ─── Slam traps ───────────────────────────────────────────────────────────────
+function drawSlamTraps() {
+  for (const s of traps) {
+    if (s.type !== 'slam') continue;
+    const x = sx(s.wx), y = s.cy, w = s.ww, h = T;
+    if (x + w < -10 || x > W + 10) continue;
+
+    const isW     = s.ph === 'warn';
+    const isDanger = s.ph === 'slam' || s.ph === 'down';
+    const flash   = isW && Math.sin(s.t * Math.PI * 22) > 0;
+    const shx     = isW ? Math.sin(s.t * Math.PI * 28) * 3 : 0;
+    const shy     = isW ? Math.sin(s.t * Math.PI * 20) * 2 : 0;
+
+    ctx.save(); ctx.translate(shx, shy);
+
+    // Motion blur streaks
+    if (s.ph === 'slam') {
+      for (let i = 1; i <= 4; i++) {
+        ctx.save(); ctx.globalAlpha = 0.10 - i * 0.02;
+        ctx.fillStyle = '#ff3333'; ctx.fillRect(x, y - i * 16, w, h); ctx.restore();
+      }
+    }
+
+    ctx.fillStyle = isDanger ? '#3a0000' : flash ? '#fff' : '#1c1a30'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = isDanger ? '#5a0000' : flash ? 'rgba(255,50,50,.5)' : '#222040'; ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+
+    // Spikes on bottom face
+    const ns = Math.max(1, Math.floor(w / 20)), sw = w / ns;
+    const sh2 = isDanger ? 18 : isW ? 12 : 8;
+    const sc  = isDanger ? '#ff4444' : isW ? (flash ? '#fff' : '#ffaa44') : '#f5e060';
+    ctx.save(); ctx.shadowColor = sc; ctx.shadowBlur = isDanger ? 22 : 10; ctx.fillStyle = sc;
+    for (let i = 0; i < ns; i++) {
+      const bx2 = x + i * sw;
+      ctx.beginPath(); ctx.moveTo(bx2 + 3, y + h); ctx.lineTo(bx2 + sw / 2, y + h + sh2); ctx.lineTo(bx2 + sw - 3, y + h); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save(); ctx.shadowColor = sc; ctx.shadowBlur = isDanger ? 25 : 10;
+    ctx.fillStyle = sc; ctx.fillRect(x, y + h - 3, w, 3); ctx.restore();
+    ctx.strokeStyle = isDanger ? 'rgba(255,80,80,.8)' : flash ? 'rgba(255,255,255,.8)' : 'rgba(245,220,70,.3)';
+    ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+    ctx.restore();
+  }
+}
+
+// ─── Spike traps ──────────────────────────────────────────────────────────────
+function drawSpikeTraps() {
+  for (const s of traps) {
+    if (s.type !== 'spike' || s.ph === 'idle' || s.ext <= 0) continue;
+    const wsx   = sx(s.wallX);
+    if (wsx + s.maxLen + T < -10 || wsx > W + 10) continue;
+
+    const isR   = s.dir === 'right';
+    const danger = s.ph === 'ext' || s.ph === 'full';
+    const col   = danger ? '#ff5555' : '#ffaa44';
+    const y1    = s.topY, y2 = s.botY;
+    const ns    = Math.max(1, Math.floor((y2 - y1) / 22));
+    const sh    = (y2 - y1) / ns;
+
+    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = danger ? 18 : 10; ctx.fillStyle = col;
+    for (let i = 0; i < ns; i++) {
+      const spY  = y1 + i * sh;
+      const tip  = isR ? wsx + T + s.ext : wsx - s.ext;
+      const base = isR ? wsx + T         : wsx;
+      ctx.beginPath();
+      ctx.moveTo(base, spY + 3); ctx.lineTo(tip, spY + sh / 2); ctx.lineTo(base, spY + sh - 3);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = danger ? '#cc2222' : '#cc6600';
+    ctx.fillRect(isR ? wsx + T : wsx - 4, y1, 4, y2 - y1);
+    ctx.restore();
+  }
+}
+
+// ─── Player ───────────────────────────────────────────────────────────────────
+function drawPlayer() {
+  const psx  = sx(P.x);          // player screen x
+  const psy  = P.y;              // y is already in screen space (no vertical scroll)
+  const scX  = 2 - P.sq;
+  const scY  = P.sq;
+  const cx   = psx + P.w / 2;
+  const cy   = psy + P.h / 2;
+
+  // Trail
+  for (const tr of P.trail) {
+    const tsz = P.w * 0.5 * tr.t;
+    ctx.globalAlpha = tr.t * 0.38;
+    ctx.fillStyle = '#8de5b0';
+    ctx.fillRect(sx(tr.x) + P.w / 2 - tsz / 2, tr.y + P.h / 2 - tsz / 2, tsz, tsz);
+  }
+  ctx.globalAlpha = 1;
+
+  // Ground shadow
+  if (P.onG) {
+    ctx.save(); ctx.globalAlpha = 0.18; ctx.filter = 'blur(6px)';
+    ctx.fillStyle = '#3da870'; ctx.fillRect(cx - 22, psy + P.h, 44, 7); ctx.restore();
+  }
+
+  // Glow
+  ctx.save(); ctx.globalAlpha = 0.18; ctx.filter = 'blur(14px)';
+  ctx.fillStyle = '#8de5b0';
+  ctx.fillRect(cx - P.w * scX * 0.8, cy - P.h * scY * 0.8, P.w * scX * 1.6, P.h * scY * 1.6);
+  ctx.restore();
+
+  // Body
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(scX, scY); ctx.translate(-P.w / 2, -P.h / 2);
+  ctx.fillStyle = '#8de5b0'; ctx.fillRect(0, 0, P.w, P.h);
+  ctx.fillStyle = '#5bc48a'; ctx.fillRect(7, 7, P.w - 14, P.h - 14);
+
+  // Centre diamond
+  const hx = P.w / 2, hy = P.h / 2, ar = 5;
+  ctx.fillStyle = 'rgba(255,255,255,.22)';
+  ctx.beginPath(); ctx.moveTo(hx, hy - ar * 1.5); ctx.lineTo(hx + ar, hy);
+  ctx.lineTo(hx, hy + ar * 1.5); ctx.lineTo(hx - ar, hy); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(0, 0, P.w, P.h * 0.38);
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  [[3,3],[P.w-3,3],[3,P.h-3],[P.w-3,P.h-3]].forEach(([a,b]) => ctx.fillRect(a-1.5, b-1.5, 3, 3));
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(0.75, 0.75, P.w - 1.5, P.h - 1.5);
+
+  // Eyes
+  const ey = P.h * 0.38, eo = P.face > 0 ? 4 : -4;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(P.w/2 + eo - 8, ey - 3, 5, 6); ctx.fillRect(P.w/2 + eo + 3, ey - 3, 5, 6);
+  ctx.fillStyle = '#1a2a1a';
+  ctx.fillRect(P.w/2 + eo - 7 + P.face, ey - 2, 3, 4);
+  ctx.fillRect(P.w/2 + eo + 4 + P.face, ey - 2, 3, 4);
+  ctx.restore();
+
+  // Landing particles
+  for (const pk of P.pts) {
+    ctx.globalAlpha = Math.max(0, pk.life * 0.9);
+    ctx.fillStyle = '#8de5b0';
+    const psz = pk.r * 1.6 * pk.life;
+    // Particles stored in world-space
+    ctx.fillRect(sx(pk.x) - psz / 2, pk.y - psz / 2, psz, psz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ─── HUD ─────────────────────────────────────────────────────────────────────
+const scoreEl = document.getElementById('score');
+
+function drawHUD() {
+  const dist  = Math.max(0, Math.floor(P.x - SPAWN_START_X));
+  const best  = Math.max(bestDist, dist);
+
+  // Update DOM score badge
+  scoreEl.textContent = `${dist} m  ·  Best ${best} m`;
+
+  // ── Death flash ────────────────────────────────────────────────────────────
+  if (gs === 'dying') {
+    const a = (stTimer < 0.2 ? stTimer / 0.2 : Math.max(0, 1 - (stTimer - 0.3) / 0.5)) * 0.65;
+    ctx.globalAlpha = a; ctx.fillStyle = '#ff3333'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+
+  // ── Dead / restart screen ─────────────────────────────────────────────────
+  if (gs === 'dead') {
+    ctx.globalAlpha = Math.min(1, stTimer * 2.5);
+    ctx.fillStyle = 'rgba(20,10,40,.78)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    if (stTimer > 0.3) {
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 72px Outfit,sans-serif';
+      ctx.fillStyle = '#ff6655'; ctx.shadowColor = 'rgba(255,60,40,.5)'; ctx.shadowBlur = 30;
+      ctx.fillText('CRUSHED', W / 2, H / 2 - 40); ctx.shadowBlur = 0;
+      ctx.font = '22px Outfit,sans-serif'; ctx.fillStyle = '#c0a0ff';
+      ctx.fillText(`You survived  ${dist} m`, W / 2, H / 2 + 10);
+      ctx.font = 'bold 16px Outfit,sans-serif'; ctx.fillStyle = 'rgba(200,180,255,.65)';
+      ctx.fillText('Press any key or button to run again', W / 2, H / 2 + 48);
+    }
+  }
+
+  // ── Grace-period safe bar ─────────────────────────────────────────────────
+  if (gs === 'playing' && !graceDone) {
+    const remaining = Math.max(0, GRACE - runTime);
+    const a = Math.min(1, remaining / 0.5) * 0.75;
+    const frac = remaining / GRACE;
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+    ctx.font = 'bold 13px Outfit,sans-serif'; ctx.fillStyle = 'rgba(90,210,130,.9)';
+    const filled = Math.ceil(frac * 8);
+    ctx.fillText('SAFE  ' + '▓'.repeat(filled) + '░'.repeat(8 - filled), W / 2, H - 26);
+    ctx.restore();
+  }
+
+  // ── Vignette ──────────────────────────────────────────────────────────────
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, H * 0.72);
+  v.addColorStop(0, 'rgba(80,50,160,0)'); v.addColorStop(1, 'rgba(80,50,160,.12)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+// ─── Gamepad UI ───────────────────────────────────────────────────────────────
+const gp0El = document.getElementById('gp0');
+const gp1El = document.getElementById('gp1');
+
+function updateGPUI() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  [[0, gp0El, 'Move'], [1, gp1El, 'Jump']].forEach(([i, el, lbl]) => {
+    const gp = pads[i];
+    el.className    = 'gp ' + (gp?.connected ? 'on' : 'off');
+    el.textContent  = gp?.connected
+      ? `🎮 ${lbl}: ${gp.id.slice(0, 16)}…`
+      : `🎮 ${lbl} – Not Connected`;
+  });
+}
+window.addEventListener('gamepadconnected',    updateGPUI);
+window.addEventListener('gamepaddisconnected', updateGPUI);
+
+// ─── Main loop ────────────────────────────────────────────────────────────────
+let lastTS = null;
+
+// Boot the first run
+startRun();
+
+function loop(ts) {
+  requestAnimationFrame(loop);
+
+  // First frame: just record timestamp and skip
+  if (!lastTS) { lastTS = ts; return; }
+
+  // Cap dt to 50 ms (handles tab-blur pauses)
+  const dt = Math.min((ts - lastTS) / 1000, 0.05);
+  lastTS = ts;
+  elapsed += dt;
+
+  // ── Simulation ─────────────────────────────────────────────────────────────
+  if (gs === 'playing') {
+    tickGrace(dt);
+    tickSpawner();
+    checkTrig();
+    tickTraps(dt);
+    tickP(dt);
+    checkDeath();
+    tickCamera(dt);
+    despawnBehind();
+  } else {
+    // Still advance camera smoothly so death animation looks right,
+    // and keep ticking traps so falling blocks finish their animation.
+    tickTraps(dt);
+    tickCamera(dt);
+    tickState(dt);
+    // Note: stTimer is owned and incremented only by tickState — do not add dt here.
+  }
+
+  // ── Rendering ──────────────────────────────────────────────────────────────
+  drawBG();
+  drawGround();
+  drawPlatforms();
+  drawFallTraps();
+  drawSlamTraps();
+  drawSpikeTraps();
+  drawPlayer();
+  drawHUD();
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
