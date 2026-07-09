@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import SoundFX from '@/utils/audio';
 
 export default function AudioToggle() {
   const [isMuted, setIsMuted] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     // Read initial state
@@ -24,6 +26,10 @@ export default function AudioToggle() {
       }, 50);
     }
   };
+
+  if (pathname === '/leaderboard') {
+    return null;
+  }
 
   return (
     <button

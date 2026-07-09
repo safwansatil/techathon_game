@@ -37,27 +37,177 @@ interface Spike {
   range?: number;
   speed?: number;
   direction?: number;
-  originalX?: number;
+  originalY?: number;
 }
 
-interface TrapTrigger {
-  x: number;
-  width: number;
-  triggered: boolean;
-  action: () => void;
+interface LevelData {
+  name: string;
+  theme: {
+    bgGradient: [string, string];
+    platformColor: string;
+    platformAccent: string;
+    textColor: string;
+  };
+  startPos: { x: number; y: number };
+  platforms: Platform[];
+  spikes: Spike[];
 }
 
-interface Checkpoint {
-  x: number;
-  y: number;
-  reached: boolean;
-}
+// 5 Levels Configuration (Extended to 1200px scrolling length)
+const LEVELS: LevelData[] = [
+  // LEVEL 1: BABY STEPS (Green & White Theme)
+  {
+    name: "LEVEL 1: BABY STEPS",
+    theme: {
+      bgGradient: ['#e2f0d9', '#c5e0b4'],
+      platformColor: '#385723',
+      platformAccent: '#70ad47',
+      textColor: '#385723'
+    },
+    startPos: { x: 80, y: 300 },
+    platforms: [
+      { x: 0, y: 550, width: 1200, height: 50, color: '#385723' }, // Floor
+      { x: 0, y: 0, width: 1200, height: 30, color: '#385723' }, // Ceiling
+      { x: 0, y: 0, width: 20, height: 600, color: '#385723' }, // Left wall
+      { x: 1180, y: 0, width: 20, height: 600, color: '#385723' }, // Right wall
+      
+      { x: 280, y: 360, width: 180, height: 25, color: '#70ad47' },
+      { x: 540, y: 180, width: 180, height: 25, color: '#70ad47' },
+      { x: 800, y: 380, width: 180, height: 25, color: '#70ad47' }
+    ],
+    spikes: [
+      { x: 350, y: 520, width: 80, height: 30 },
+      { x: 620, y: 520, width: 80, height: 30 },
+      { x: 850, y: 30, width: 80, height: 30 }
+    ]
+  },
+  // LEVEL 2: COLLAPSING RUN (Blue & White Theme)
+  {
+    name: "LEVEL 2: COLLAPSING RUN",
+    theme: {
+      bgGradient: ['#ddebf7', '#bdd7ee'],
+      platformColor: '#1f4e78',
+      platformAccent: '#2f5597',
+      textColor: '#1f4e78'
+    },
+    startPos: { x: 80, y: 300 },
+    platforms: [
+      { x: 0, y: 550, width: 1200, height: 50, color: '#1f4e78' },
+      { x: 0, y: 0, width: 1200, height: 30, color: '#1f4e78' },
+      { x: 0, y: 0, width: 20, height: 600, color: '#1f4e78' },
+      { x: 1180, y: 0, width: 20, height: 600, color: '#1f4e78' },
+
+      // Structural tunnels
+      { x: 200, y: 30, width: 60, height: 180, color: '#1f4e78' },
+      { x: 200, y: 390, width: 60, height: 160, color: '#1f4e78' },
+      
+      // Collapsing walkways in sequence
+      { x: 280, y: 340, width: 120, height: 20, color: '#ffb347', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
+      { x: 440, y: 270, width: 120, height: 20, color: '#ffb347', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
+      { x: 600, y: 360, width: 120, height: 20, color: '#ffb347', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
+      { x: 760, y: 280, width: 120, height: 20, color: '#ffb347', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
+
+      // Fake block path
+      { x: 920, y: 350, width: 100, height: 20, color: '#e74c3c', type: 'fake', isCollapsed: false }
+    ],
+    spikes: [
+      { x: 260, y: 520, width: 620, height: 30 },
+      { x: 920, y: 520, width: 120, height: 30 }
+    ]
+  },
+  // LEVEL 3: MACHINERY SHAFTS (Yellow & Red Theme)
+  {
+    name: "LEVEL 3: MACHINERY SHAFTS",
+    theme: {
+      bgGradient: ['#fff2cc', '#ffe699'],
+      platformColor: '#7f6000',
+      platformAccent: '#bf9000',
+      textColor: '#7f6000'
+    },
+    startPos: { x: 80, y: 300 },
+    platforms: [
+      { x: 0, y: 550, width: 1200, height: 50, color: '#7f6000' },
+      { x: 0, y: 0, width: 1200, height: 30, color: '#7f6000' },
+      { x: 0, y: 0, width: 20, height: 600, color: '#7f6000' },
+      { x: 1180, y: 0, width: 20, height: 600, color: '#7f6000' },
+
+      // Wind-slides that accelerate or pull the drone
+      { x: 240, y: 380, width: 140, height: 20, color: '#00f2fe', type: 'slide-right' },
+      { x: 780, y: 240, width: 140, height: 20, color: '#da70d6', type: 'slide-left' },
+
+      // Jump-pad launch blocks
+      { x: 520, y: 510, width: 70, height: 40, color: '#ff0844', type: 'jump-pad' },
+
+      // Obstacle barriers
+      { x: 420, y: 30, width: 60, height: 240, color: '#7f6000' },
+      { x: 640, y: 320, width: 60, height: 230, color: '#7f6000' }
+    ],
+    spikes: [
+      // Moving spike shafts
+      { x: 180, y: 30, width: 40, height: 30, moving: true, range: 350, speed: 4, direction: 1, originalY: 30 },
+      { x: 700, y: 400, width: 40, height: 30, moving: true, range: 350, speed: 5, direction: -1, originalY: 45 },
+      { x: 240, y: 520, width: 280, height: 30 }
+    ]
+  },
+  // LEVEL 4: THE TRAP MATRIX [Ragebait] (Saturated Red & Black Theme)
+  {
+    name: "LEVEL 4: THE TRAP MATRIX",
+    theme: {
+      bgGradient: ['#fce4d6', '#f8cbad'],
+      platformColor: '#c00000',
+      platformAccent: '#ff0000',
+      textColor: '#c00000'
+    },
+    startPos: { x: 80, y: 300 },
+    platforms: [
+      { x: 0, y: 550, width: 1200, height: 50, color: '#c00000' },
+      { x: 0, y: 0, width: 1200, height: 30, color: '#c00000' },
+      { x: 0, y: 0, width: 20, height: 600, color: '#c00000' },
+      { x: 1180, y: 0, width: 20, height: 600, color: '#c00000' },
+
+      // Intro tunnel
+      { x: 160, y: 30, width: 50, height: 200, color: '#c00000' },
+      { x: 160, y: 380, width: 50, height: 170, color: '#c00000' }
+    ],
+    spikes: [
+      { x: 210, y: 520, width: 640, height: 30 }
+    ]
+  },
+  // LEVEL 5: PORTAL DECEPTION [Ultimate Ragebait] (Y2K Pink & Lime Theme)
+  {
+    name: "LEVEL 5: PORTAL DECEPTION",
+    theme: {
+      bgGradient: ['#f5d6eb', '#f1c4e4'],
+      platformColor: '#800080',
+      platformAccent: '#da70d6',
+      textColor: '#800080'
+    },
+    startPos: { x: 80, y: 300 },
+    platforms: [
+      { x: 0, y: 550, width: 1200, height: 50, color: '#800080' },
+      { x: 0, y: 0, width: 1200, height: 30, color: '#800080' },
+      { x: 0, y: 0, width: 20, height: 600, color: '#800080' },
+      { x: 1180, y: 0, width: 20, height: 600, color: '#800080' },
+
+      // Narrowing walls
+      { x: 220, y: 180, width: 60, height: 370, color: '#800080' },
+      { x: 480, y: 30, width: 60, height: 370, color: '#800080' },
+      { x: 740, y: 180, width: 60, height: 370, color: '#800080' }
+    ],
+    spikes: [
+      { x: 280, y: 520, width: 200, height: 30 },
+      { x: 540, y: 520, width: 200, height: 30 },
+      { x: 800, y: 520, width: 140, height: 30 }
+    ]
+  }
+];
 
 export default function BounceBotGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gameState, setGameState] = useState<'SANDBOX' | 'PLAYING' | 'FINISHED'>('SANDBOX');
   const [deaths, setDeaths] = useState(0);
-  const [timer, setTimer] = useState(0.0);
+  const [timer, setTimer] = useState(140.0);
+  const [currentLevel, setCurrentLevel] = useState(1);
   const [playerName1, setPlayerName1] = useState('');
   const [playerName2, setPlayerName2] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -66,172 +216,136 @@ export default function BounceBotGame() {
   // Game loop variables using refs to prevent React rerender lag
   const gameRunning = useRef(false);
   const deathsRef = useRef(0);
-  const timerRef = useRef(0.0);
+  const timerRef = useRef(140.0);
   const lastTime = useRef(0);
+  const currentLevelRef = useRef(1);
   
-  // Controls state
+  // Controls state (strictly filters A/D and I/K)
   const keys = useRef<{ [key: string]: boolean }>({});
   
-  // Physics variables (Drone with continuous vertical thrusters)
+  // Physics variables (Drone with continuous vertical thrusters - radius increased to 22)
   const drone = useRef({
-    x: 100,
-    y: 400,
+    x: 80,
+    y: 300,
     vx: 0,
     vy: 0,
-    radius: 16,
+    radius: 22,
     isGrounded: false,
     angle: 0,
     propellerAngle: 0,
   });
 
-  // Level configuration
-  const LEVEL_WIDTH = 3200;
-  const LEVEL_HEIGHT = 600;
   const VIEWPORT_WIDTH = 800;
   const VIEWPORT_HEIGHT = 600;
+  const LEVEL_WIDTH = 1200;
   
   const cameraX = useRef(0);
   const particles = useRef<Particle[]>([]);
   const platforms = useRef<Platform[]>([]);
   const spikes = useRef<Spike[]>([]);
-  const triggers = useRef<TrapTrigger[]>([]);
-
-  // Checkpoints
-  const checkpoints = useRef<Checkpoint[]>([
-    { x: 1000, y: 380, reached: false },
-    { x: 2000, y: 380, reached: false }
-  ]);
-  const activeCheckpoint = useRef({ x: 100, y: 400 });
   
-  // Rage bait dynamic objects
-  const popupWall = useRef({ x: 1250, y: 600, width: 40, height: 250, targetY: 330, currentY: 600, active: false });
-  const decoyPortal = useRef({ x: 2600, y: 390, radius: 25, triggered: false });
-  const realPortal = useRef({ x: 3000, y: 440, radius: 30 });
+  // Dynamic Ragebait Obstacles
+  // Level 4 Crushers
+  const level4Crushers = useRef([
+    { x: 360, y: -220, width: 60, height: 340, currentY: -220, targetY: 30, active: false },
+    { x: 580, y: 480, width: 60, height: 340, currentY: 480, targetY: 230, active: false },
+    { x: 800, y: -220, width: 60, height: 340, currentY: -220, targetY: 30, active: false }
+  ]);
+  const isControlsInverted = useRef(false);
+  const isLevel4Shrinking = useRef(false);
+  const level4CeilingY = useRef(30);
+  const level4FloorY = useRef(550);
+
+  // Level 5 Teleporting Portals & Laser Gate Switch
+  const realPortal = useRef({ x: 1120, y: 450, radius: 25 });
+  const decoyPortals = useRef([
+    { x: 1120, y: 150, radius: 25 },
+    { x: 1120, y: 300, radius: 25 }
+  ]);
+  const level5SwapCount = useRef(0);
+  const level5LastSwapTime = useRef(0);
+  const isLevel5GateOpen = useRef(false);
+
   const messageText = useRef<{ text: string; x: number; y: number; duration: number } | null>(null);
 
   // Initialize level geometry
-  const initLevel = (isSandbox: boolean) => {
-    // Reset drone
-    activeCheckpoint.current = isSandbox ? { x: 100, y: 300 } : { x: 100, y: 400 };
-    drone.current.x = activeCheckpoint.current.x;
-    drone.current.y = activeCheckpoint.current.y;
-    drone.current.vx = 0;
-    drone.current.vy = 0;
-    drone.current.isGrounded = false;
-    
-    // Clear elements
+  const initLevel = (isSandbox: boolean, lvlNum: number = 1) => {
+    // Clear particles
     particles.current = [];
+    cameraX.current = 0;
     
+    // Reset Level 4 crusher variables
+    level4Crushers.current = [
+      { x: 360, y: -220, width: 60, height: 340, currentY: -220, targetY: 30, active: false },
+      { x: 580, y: 480, width: 60, height: 340, currentY: 480, targetY: 230, active: false },
+      { x: 800, y: -220, width: 60, height: 340, currentY: -220, targetY: 30, active: false }
+    ];
+    isControlsInverted.current = false;
+    isLevel4Shrinking.current = false;
+    level4CeilingY.current = 30;
+    level4FloorY.current = 550;
+
+    // Reset Level 5 portal positions & Switch Gate
+    realPortal.current = { x: 1120, y: 450, radius: 25 };
+    decoyPortals.current = [
+      { x: 1120, y: 150, radius: 25 },
+      { x: 1120, y: 300, radius: 25 }
+    ];
+    level5SwapCount.current = 0;
+    level5LastSwapTime.current = 0;
+    isLevel5GateOpen.current = false;
+
     if (isSandbox) {
-      // Sandbox room borders and simple platforms
+      // Sandbox room practice platforms
+      drone.current.x = 100;
+      drone.current.y = 300;
+      drone.current.vx = 0;
+      drone.current.vy = 0;
+      drone.current.isGrounded = false;
+
       platforms.current = [
-        { x: 0, y: 550, width: 800, height: 50, color: '#1c1a30' }, // Floor
-        { x: 0, y: 0, width: 800, height: 20, color: '#1c1a30' }, // Ceiling
-        { x: 0, y: 0, width: 20, height: 600, color: '#1c1a30' }, // Left wall
-        { x: 780, y: 0, width: 20, height: 600, color: '#1c1a30' }, // Right wall
+        { x: 0, y: 550, width: 800, height: 50, color: '#1c1a30' },
+        { x: 0, y: 0, width: 800, height: 30, color: '#1c1a30' },
+        { x: 0, y: 0, width: 20, height: 600, color: '#1c1a30' },
+        { x: 780, y: 0, width: 20, height: 600, color: '#1c1a30' },
         
-        { x: 200, y: 410, width: 120, height: 20, color: '#ffb347' },
-        { x: 450, y: 320, width: 120, height: 20, color: '#ffb347' },
-        { x: 300, y: 200, width: 150, height: 20, color: 'var(--pixel-sky)' },
+        { x: 250, y: 400, width: 140, height: 20, color: '#ffb347' },
+        { x: 450, y: 250, width: 140, height: 20, color: '#00bfa5' },
       ];
       spikes.current = [];
-      triggers.current = [];
     } else {
-      // Reset checkpoints
-      checkpoints.current = [
-        { x: 1000, y: 330, reached: false },
-        { x: 2000, y: 330, reached: false }
-      ];
+      const lvl = LEVELS[lvlNum - 1];
+      drone.current.x = lvl.startPos.x;
+      drone.current.y = lvl.startPos.y;
+      drone.current.vx = 0;
+      drone.current.vy = 0;
+      drone.current.isGrounded = false;
 
-      // Re-balanced course layout
-      platforms.current = [
-        { x: 0, y: 530, width: 500, height: 70, color: '#1c1a30' },
-        { x: 600, y: 530, width: 400, height: 70, color: '#1c1a30' },
-        { x: 1200, y: 530, width: 500, height: 70, color: '#1c1a30' },
-        { x: 1800, y: 530, width: 600, height: 70, color: '#1c1a30' },
-        { x: 2800, y: 500, width: 400, height: 100, color: '#1c1a30' },
+      // Deep copy platforms & spikes
+      platforms.current = lvl.platforms.map(p => ({ ...p }));
+      spikes.current = lvl.spikes.map(s => ({ ...s }));
 
-        // Ceiling spikes cover
-        { x: 0, y: 0, width: 3200, height: 30, color: '#1c1a30' },
-
-        { x: 250, y: 440, width: 120, height: 20, color: '#f39c12', type: 'static' },
-        { x: 420, y: 360, width: 100, height: 20, color: '#e74c3c', type: 'collapsing', collapseTimer: 0, isCollapsed: false },
-        
-        { x: 680, y: 440, width: 80, height: 20, color: '#9b59b6', type: 'static' },
-        { x: 800, y: 510, width: 40, height: 20, color: '#e67e22', type: 'jump-pad' },
-        
-        { x: 1050, y: 380, width: 120, height: 20, color: '#34495e', type: 'static' },
-        { x: 1350, y: 410, width: 120, height: 20, color: '#34495e', type: 'static' },
-
-        { x: 1600, y: 420, width: 150, height: 20, color: '#00f2fe', type: 'slide-right' },
-        { x: 1950, y: 440, width: 150, height: 20, color: '#ff0844', type: 'slide-left' },
-
-        { x: 2300, y: 380, width: 100, height: 20, color: '#7f8c8d' },
-        { x: 2460, y: 300, width: 80, height: 20, color: '#7f8c8d' },
-        { x: 2600, y: 440, width: 120, height: 20, color: '#e74c3c', type: 'fake', isCollapsed: false },
-      ];
-
-      // Spikes layout
-      spikes.current = [
-        { x: 500, y: 560, width: 100, height: 40 },
-        { x: 1000, y: 560, width: 200, height: 40 },
-        { x: 1700, y: 560, width: 100, height: 40 },
-        { x: 200, y: 30, width: 200, height: 30 },
-        { x: 740, y: 30, width: 160, height: 30 },
-        { x: 1300, y: 30, width: 200, height: 30 },
-
-        { x: 1400, y: 500, width: 40, height: 30, moving: true, range: 200, speed: 2.5, direction: 1, originalX: 1400 },
-        { x: 2600, y: 570, width: 200, height: 30 }
-      ];
-
-      // Reset popup wall
-      popupWall.current = { x: 1250, y: 600, width: 40, height: 250, targetY: 330, currentY: 600, active: false };
-      decoyPortal.current = { x: 2650, y: 390, radius: 25, triggered: false };
-
-      // Set up triggers
-      triggers.current = [
-        {
-          x: 1100,
-          width: 50,
-          triggered: false,
-          action: () => {
-            popupWall.current.active = true;
-            SoundFX.playLaser();
-          }
-        },
-        {
-          x: 400,
-          width: 50,
-          triggered: false,
-          action: () => {
-            showMessage("CAREFUL WITH CRACKED BLOCKS...", 380, 200);
-          }
-        },
-        {
-          x: 1800,
-          width: 50,
-          triggered: false,
-          action: () => {
-            showMessage("REVERSE THRUST ZONE!", 1950, 150);
-          }
-        }
-      ];
+      showMessage(lvl.name, 250, 100);
     }
   };
 
   const showMessage = (text: string, x: number, y: number) => {
-    messageText.current = { text, x, y, duration: 90 };
+    messageText.current = { text, x, y, duration: 120 };
   };
 
-  // Keyboard Event Handlers
+  // Keyboard Event Handlers (Strictly filters A/D for Player 1, I/K for Player 2)
   const handleKeyDown = (e: KeyboardEvent) => {
-    keys.current[e.key] = true;
-    keys.current[e.code] = true;
+    const key = e.key.toLowerCase();
+    if (key === 'a' || key === 'd' || key === 'i' || key === 'k') {
+      keys.current[key] = true;
+    }
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
-    keys.current[e.key] = false;
-    keys.current[e.code] = false;
+    const key = e.key.toLowerCase();
+    if (key === 'a' || key === 'd' || key === 'i' || key === 'k') {
+      keys.current[key] = false;
+    }
   };
 
   useEffect(() => {
@@ -248,15 +362,17 @@ export default function BounceBotGame() {
     if (!playerName1.trim() || !playerName2.trim()) return;
 
     setDeaths(0);
-    setTimer(0.0);
+    setTimer(140.0);
+    setCurrentLevel(1);
     deathsRef.current = 0;
-    timerRef.current = 0.0;
+    timerRef.current = 140.0;
+    currentLevelRef.current = 1;
     lastTime.current = Date.now();
     setGameState('PLAYING');
     setIsSubmitted(false);
     setRank(null);
     
-    initLevel(false);
+    initLevel(false, 1);
     gameRunning.current = true;
     SoundFX.playSelect();
   };
@@ -275,59 +391,74 @@ export default function BounceBotGame() {
     
     const updatePhysics = () => {
       const p = drone.current;
+      const lvlIdx = currentLevelRef.current;
 
-      // --- PLAYER 1: Horizontal Movement (A and D keys) ---
+      // --- PLAYER 1: Horizontal Movement (A and D keys strictly) ---
       let targetVx = 0;
-      if (keys.current['a'] || keys.current['KeyA']) {
+      if (keys.current['a']) {
         targetVx -= 5.0;
       }
-      if (keys.current['d'] || keys.current['KeyD']) {
+      if (keys.current['d']) {
         targetVx += 5.0;
       }
 
-      // Reverse horizontal controls in the reverse zone
-      if (gameState === 'PLAYING' && p.x > 1800 && p.x < 2100) {
+      // Reverse horizontal controls in the reverse zone (Level 4)
+      if (gameState === 'PLAYING' && lvlIdx === 4 && isControlsInverted.current) {
         targetVx = -targetVx;
       }
 
       // Smooth horizontal velocity (inertia)
       p.vx += (targetVx - p.vx) * 0.15;
 
-      // --- PLAYER 2: Vertical Thrusters (J & L, or 8 & 2, or Arrow keys) ---
-      const isUpPressed = keys.current['j'] || keys.current['KeyJ'] || keys.current['8'] || keys.current['Numpad8'] || keys.current['ArrowUp'] || keys.current['w'] || keys.current['KeyW'];
-      const isDownPressed = keys.current['l'] || keys.current['KeyL'] || keys.current['2'] || keys.current['Numpad2'] || keys.current['ArrowDown'] || keys.current['s'] || keys.current['KeyS'];
+      // --- PLAYER 2: Vertical Thrusters (I & K keys strictly) ---
+      let isUpPressed = keys.current['i'];
+      let isDownPressed = keys.current['k'];
 
-      // True gravity acceleration (falls faster and faster if no thruster is applied)
+      // Reverse vertical controls in the reverse zone (Level 4)
+      if (gameState === 'PLAYING' && lvlIdx === 4 && isControlsInverted.current) {
+        const temp = isUpPressed;
+        isUpPressed = isDownPressed;
+        isDownPressed = temp;
+      }
+
+      // True gravity acceleration
       p.vy += 0.38;
 
       if (isUpPressed) {
-        p.vy -= 0.85; // Upward thrust acceleration (overcomes gravity)
+        p.vy -= 0.85; // Upward thrust
         p.isGrounded = false;
-        if (Math.random() < 0.3) createJumpParticles(p.x, p.y + p.radius);
+        if (Math.random() < 0.2) createJumpParticles(p.x, p.y + p.radius);
       } else if (isDownPressed) {
-        p.vy += 0.65; // Downward active thrust acceleration
+        p.vy += 0.65; // Downward active thrust
       }
 
-      // Air resistance (damping) to cap terminal velocity
+      // Air resistance (damping)
       p.vy *= 0.95;
 
       // Apply positions
       p.x += p.vx;
       p.y += p.vy;
 
-      // Propeller spin animation
+      // Propeller spin
       p.propellerAngle += 0.5;
 
-      // Boundary safety check
-      if (p.x - p.radius < 0) {
-        p.x = p.radius;
+      // Left boundary limit
+      if (p.x - p.radius < 20) {
+        p.x = 20 + p.radius;
+        p.vx = 0;
+      }
+
+      // Right boundary limit
+      const maxLvlWidth = gameState === 'PLAYING' ? LEVEL_WIDTH : VIEWPORT_WIDTH;
+      if (p.x + p.radius > maxLvlWidth - 20) {
+        p.x = maxLvlWidth - 20 - p.radius;
         p.vx = 0;
       }
       
       // Sandbox ceiling/floor limit
       if (gameState === 'SANDBOX') {
-        if (p.y - p.radius < 20) {
-          p.y = 20 + p.radius;
+        if (p.y - p.radius < 30) {
+          p.y = 30 + p.radius;
           p.vy = 0;
         }
         if (p.y + p.radius > 550) {
@@ -337,37 +468,167 @@ export default function BounceBotGame() {
         }
       } else {
         // Ceiling spike limit in main game
-        if (p.y - p.radius < 30) {
+        const ceilLimit = lvlIdx === 4 ? level4CeilingY.current : 30;
+        if (p.y - p.radius < ceilLimit) {
           triggerDeath();
         }
         // Main game bottom boundary (pit = death)
-        if (p.y - p.radius > LEVEL_HEIGHT) {
+        const floorLimit = lvlIdx === 4 ? level4FloorY.current : 550;
+        if (p.y + p.radius > floorLimit) {
           triggerDeath();
         }
 
-        // --- CHECKPOINT INTERSECTION (Main Game) ---
-        checkpoints.current.forEach(cp => {
-          if (!cp.reached && Math.abs(p.x - cp.x) < 40 && Math.abs(p.y - cp.y) < 60) {
-            cp.reached = true;
-            activeCheckpoint.current = { x: cp.x, y: cp.y };
-            showMessage("CHECKPOINT SET!", cp.x, cp.y - 40);
-            SoundFX.playCheckpoint();
+        // --- LEVEL SPECIFIC ANOMALIES & TRAPS ---
+        if (lvlIdx === 4) {
+          // Inversion Zone Detection (Middle area 300 to 850)
+          if (p.x >= 300 && p.x <= 850) {
+            if (!isControlsInverted.current) {
+              isControlsInverted.current = true;
+              showMessage("REVERSED CONTROLS!", 450, 180);
+              SoundFX.playError();
+            }
+          } else {
+            isControlsInverted.current = false;
           }
-        });
-      }
 
-      // --- Check Triggers in Main Game ---
-      if (gameState === 'PLAYING') {
-        triggers.current.forEach(t => {
-          if (!t.triggered && p.x >= t.x && p.x <= t.x + t.width) {
-            t.triggered = true;
-            t.action();
+          // Crusher triggers
+          if (p.x > 260) {
+            level4Crushers.current[0].active = true;
           }
-        });
+          if (p.x > 480) {
+            level4Crushers.current[1].active = true;
+          }
+          if (p.x > 700) {
+            level4Crushers.current[2].active = true;
+          }
 
-        // Popup Wall animation
-        if (popupWall.current.active && popupWall.current.currentY > popupWall.current.targetY) {
-          popupWall.current.currentY -= 8;
+          // Crusher animations sliding
+          level4Crushers.current.forEach((c, idx) => {
+            if (c.active) {
+              c.currentY += (c.targetY - c.currentY) * 0.15;
+            }
+          });
+
+          // Level 4 shrinking boundary
+          if (p.x > 850) {
+            isLevel4Shrinking.current = true;
+          }
+          if (isLevel4Shrinking.current) {
+            if (level4CeilingY.current < 110) level4CeilingY.current += 1.5;
+            if (level4FloorY.current > 470) level4FloorY.current -= 1.5;
+          }
+        }
+
+        if (lvlIdx === 5) {
+          // Button Collision to open Laser Gate
+          if (!isLevel5GateOpen.current) {
+            const btnX = 680;
+            const btnY = 380;
+            const btnW = 40;
+            const btnH = 20;
+            if (
+              p.x + p.radius > btnX &&
+              p.x - p.radius < btnX + btnW &&
+              p.y + p.radius > btnY &&
+              p.y - p.radius < btnY + btnH
+            ) {
+              isLevel5GateOpen.current = true;
+              SoundFX.playCheckpoint();
+              showMessage("GATE OPENED!", 680, 340);
+            }
+          }
+
+          // Gate collision block
+          if (!isLevel5GateOpen.current) {
+            const gateX = 940;
+            const gateY = 30;
+            const gateW = 40;
+            const gateH = 440;
+            if (
+              p.x + p.radius > gateX &&
+              p.x - p.radius < gateX + gateW &&
+              p.y + p.radius > gateY &&
+              p.y - p.radius < gateY + gateH
+            ) {
+              const overlapLeft = (p.x + p.radius) - gateX;
+              const overlapRight = (gateX + gateW) - (p.x - p.radius);
+              const overlapTop = (p.y + p.radius) - gateY;
+              const overlapBottom = (gateY + gateH) - (p.y - p.radius);
+              
+              const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+              if (minOverlap === overlapTop && p.vy >= 0) {
+                p.y = gateY - p.radius;
+                p.vy = 0;
+                p.isGrounded = true;
+              } else if (minOverlap === overlapBottom && p.vy <= 0) {
+                p.y = gateY + gateH + p.radius;
+                p.vy = 0.5;
+              } else if (minOverlap === overlapLeft) {
+                p.x = gateX - p.radius;
+                p.vx = 0;
+              } else {
+                p.x = gateX + gateW + p.radius;
+                p.vx = 0;
+              }
+            }
+          }
+
+          // Teleporting Real Portal Logic (Slippery Portal)
+          const rp = realPortal.current;
+          const dx = p.x - rp.x;
+          const dy = p.y - rp.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          const now = Date.now();
+          if (dist < 140 && level5SwapCount.current < 3 && (now - level5LastSwapTime.current > 800)) {
+            level5SwapCount.current += 1;
+            level5LastSwapTime.current = now;
+            SoundFX.playLaser();
+
+            // Swap portal locations
+            if (level5SwapCount.current === 1) {
+              realPortal.current.y = 150;
+              decoyPortals.current[0].y = 450;
+              showMessage("PORTAL DETECTED AVOIDANCE!", 850, 100);
+            } else if (level5SwapCount.current === 2) {
+              realPortal.current.y = 300;
+              decoyPortals.current[1].y = 150;
+              decoyPortals.current[0].y = 450;
+              showMessage("PORTAL SHIFTED AGAIN!", 850, 100);
+            } else if (level5SwapCount.current === 3) {
+              realPortal.current.y = 450;
+              decoyPortals.current[0].y = 150;
+              decoyPortals.current[1].y = 300;
+              showMessage("PORTALS LOCKED!", 850, 100);
+            }
+          }
+
+          // Decoy collision check
+          decoyPortals.current.forEach(decoy => {
+            const decX = p.x - decoy.x;
+            const decY = p.y - decoy.y;
+            const decDist = Math.sqrt(decX * decX + decY * decY);
+            if (decDist < p.radius + decoy.radius) {
+              triggerDeath();
+            }
+          });
+        }
+
+        // --- Portal Intersection (Win Level / Game) ---
+        const rp = realPortal.current;
+        const rdx = p.x - rp.x;
+        const rdy = p.y - rp.y;
+        const rdist = Math.sqrt(rdx * rdx + rdy * rdy);
+        if (rdist < p.radius + rp.radius) {
+          SoundFX.playReward();
+          if (lvlIdx < 5) {
+            currentLevelRef.current += 1;
+            setCurrentLevel(currentLevelRef.current);
+            initLevel(false, currentLevelRef.current);
+          } else {
+            gameRunning.current = false;
+            handleGameOver(true);
+          }
         }
       }
 
@@ -411,14 +672,14 @@ export default function BounceBotGame() {
               showMessage("BOING!", platform.x, platform.y - 20);
             }
             if (platform.type === 'slide-right') {
-              p.vx += 1.5;
+              p.vx += 1.8;
             }
             if (platform.type === 'slide-left') {
-              p.vx -= 1.5;
+              p.vx -= 1.8;
             }
             if (platform.type === 'fake') {
               platform.isCollapsed = true;
-              showMessage("LOL!", platform.x + 30, platform.y - 20);
+              showMessage("FAKE!", platform.x + 10, platform.y - 20);
               createExplosion(platform.x + platform.width / 2, platform.y + platform.height / 2, '#ff6b81');
               SoundFX.playCrash();
             }
@@ -437,43 +698,29 @@ export default function BounceBotGame() {
 
       platforms.current.forEach(checkPlatformCollision);
 
-      // Collide with popup wall
-      if (gameState === 'PLAYING' && popupWall.current.active) {
-        const wall = popupWall.current;
-        if (
-          p.x + p.radius > wall.x &&
-          p.x - p.radius < wall.x + wall.width &&
-          p.y + p.radius > wall.currentY &&
-          p.y - p.radius < wall.currentY + wall.height
-        ) {
-          const overlapLeft = (p.x + p.radius) - wall.x;
-          const overlapRight = (wall.x + wall.width) - (p.x - p.radius);
-          const overlapTop = (p.y + p.radius) - wall.currentY;
-
-          const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop);
-          if (minOverlap === overlapTop && p.vy >= 0) {
-            p.y = wall.currentY - p.radius;
-            p.vy = 0;
-            groundedThisFrame = true;
-          } else if (minOverlap === overlapLeft) {
-            p.x = wall.x - p.radius;
-            p.vx = 0;
-          } else {
-            p.x = wall.x + wall.width + p.radius;
-            p.vx = 0;
+      // Collide with Level 4 Crushers
+      if (gameState === 'PLAYING' && lvlIdx === 4) {
+        level4Crushers.current.forEach(c => {
+          if (
+            p.x + p.radius > c.x &&
+            p.x - p.radius < c.x + c.width &&
+            p.y + p.radius > c.currentY &&
+            p.y - p.radius < c.currentY + c.height
+          ) {
+            triggerDeath();
           }
-        }
+        });
       }
 
       p.isGrounded = groundedThisFrame;
 
-      // Handle collapsing platform tick
+      // Handle collapsing platform ticks
       platforms.current.forEach(platform => {
         if (platform.type === 'collapsing' && platform.collapseTimer !== undefined && platform.collapseTimer > 0) {
           platform.collapseTimer -= 1;
           if (platform.collapseTimer === 0) {
             platform.isCollapsed = true;
-            createExplosion(platform.x + platform.width / 2, platform.y + platform.height / 2, '#fff');
+            createExplosion(platform.x + platform.width / 2, platform.y + platform.height / 2, '#ffffff');
             SoundFX.playCrash();
             
             setTimeout(() => {
@@ -484,13 +731,13 @@ export default function BounceBotGame() {
         }
       });
 
-      // --- Spikes & Decoy Collisions ---
+      // --- Spikes Collisions ---
       if (gameState === 'PLAYING') {
         spikes.current.forEach(s => {
-          if (s.moving && s.originalX && s.range && s.speed && s.direction) {
-            s.x += s.speed * s.direction;
-            if (s.x > s.originalX + s.range) s.direction = -1;
-            else if (s.x < s.originalX) s.direction = 1;
+          if (s.moving && s.originalY && s.range && s.speed && s.direction) {
+            s.y += s.speed * s.direction;
+            if (s.y > s.originalY + s.range) s.direction = -1;
+            else if (s.y < s.originalY) s.direction = 1;
           }
 
           const spikeLeft = s.x;
@@ -507,29 +754,9 @@ export default function BounceBotGame() {
             triggerDeath();
           }
         });
-
-        // Decoy portal
-        const dp = decoyPortal.current;
-        const dx = p.x - dp.x;
-        const dy = p.y - dp.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < p.radius + dp.radius && !dp.triggered) {
-          dp.triggered = true;
-          triggerDeath();
-        }
-
-        // Real Portal win collision
-        const rp = realPortal.current;
-        const rdx = p.x - rp.x;
-        const rdy = p.y - rp.y;
-        const rdist = Math.sqrt(rdx * rdx + rdy * rdy);
-        if (rdist < p.radius + rp.radius) {
-          // Game Completed!
-          gameRunning.current = false;
-          handleGameWin();
-        }
       }
 
+      // Filter particles
       particles.current = particles.current.filter(part => {
         part.x += part.vx;
         part.y += part.vy;
@@ -537,7 +764,7 @@ export default function BounceBotGame() {
         return part.alpha > 0;
       });
 
-      // Keep camera centered on drone
+      // Camera horizontal centering update
       if (gameState === 'PLAYING') {
         const targetCamX = p.x - VIEWPORT_WIDTH / 2;
         cameraX.current += (targetCamX - cameraX.current) * 0.1;
@@ -547,38 +774,45 @@ export default function BounceBotGame() {
       }
     };
 
-    // Instant Respawn with zero overlays, delays, or locks
+    // Instant Respawn to start of level (no checkpoints)
     const triggerDeath = () => {
       createExplosion(drone.current.x, drone.current.y, '#ff4757');
       SoundFX.playCrash();
       
-      // Increment deaths
       deathsRef.current += 1;
       setDeaths(deathsRef.current);
       
-      // Reset position instantly to latest checkpoint
-      drone.current.x = activeCheckpoint.current.x;
-      drone.current.y = activeCheckpoint.current.y;
+      const currentLvl = LEVELS[currentLevelRef.current - 1];
+      drone.current.x = currentLvl ? currentLvl.startPos.x : 80;
+      drone.current.y = currentLvl ? currentLvl.startPos.y : 300;
       drone.current.vx = 0;
       drone.current.vy = 0;
       drone.current.isGrounded = false;
       
-      // Reset temporary triggers
-      popupWall.current.active = false;
-      popupWall.current.currentY = 600;
-      
-      if (gameState === 'PLAYING') {
-        triggers.current.forEach(t => t.triggered = false);
-        platforms.current.forEach(plat => {
-          if (plat.type === 'collapsing' || plat.type === 'fake') {
-            plat.isCollapsed = false;
-            plat.collapseTimer = 0;
-          }
-        });
-      }
+      // Reset traps
+      isControlsInverted.current = false;
+      level4CeilingY.current = 30;
+      level4FloorY.current = 550;
+      level4Crushers.current.forEach((c, idx) => {
+        c.active = false;
+        c.currentY = (idx % 2 === 0) ? -220 : 480;
+      });
+      isLevel4Shrinking.current = false;
+
+      level5SwapCount.current = 0;
+      isLevel5GateOpen.current = false;
+      realPortal.current.y = 450;
+      decoyPortals.current[0].y = 150;
+      decoyPortals.current[1].y = 300;
+
+      platforms.current.forEach(plat => {
+        if (plat.type === 'collapsing' || plat.type === 'fake') {
+          plat.isCollapsed = false;
+          plat.collapseTimer = 0;
+        }
+      });
     };
 
-    // Particles creation helpers
     const createExplosion = (x: number, y: number, color: string) => {
       for (let i = 0; i < 20; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -597,16 +831,16 @@ export default function BounceBotGame() {
     };
 
     const createJumpParticles = (x: number, y: number) => {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 6; i++) {
         particles.current.push({
           x,
           y,
-          vx: -2 + Math.random() * 4,
-          vy: Math.random() * 2,
+          vx: -1.5 + Math.random() * 3,
+          vy: Math.random() * 1.5,
           radius: 2 + Math.random() * 2,
-          color: '#8de5b0',
+          color: '#ffffff',
           alpha: 0.8,
-          decay: 0.05
+          decay: 0.06
         });
       }
     };
@@ -619,79 +853,57 @@ export default function BounceBotGame() {
       if (!ctx) return;
 
       const p = drone.current;
+      const lvlIdx = currentLevelRef.current;
 
       ctx.clearRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
       ctx.save();
+      // Apply horizontal camera scroll translation
       ctx.translate(-cameraX.current, 0);
 
-      // --- Draw Level background (Sleek Mars/Lavender Outfit theme from index.html) ---
+      // --- Draw Level background gradient ---
+      let currentTheme = {
+        bgGradient: ['#c8c5e0', '#ffe6c8'] as [string, string],
+        platformColor: '#1c1a30',
+        platformAccent: '#f5e060',
+        textColor: '#1c1a30'
+      };
+
       if (gameState === 'PLAYING') {
-        // Lavender-peach sky gradient
-        const bgGrad = ctx.createLinearGradient(cameraX.current, 0, cameraX.current + VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        bgGrad.addColorStop(0, '#c8c5e0'); 
-        bgGrad.addColorStop(0.5, '#e1d2eb');
-        bgGrad.addColorStop(1, '#ffe6c8');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(cameraX.current, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-
-        // Parallax dust layers (Outfit style)
-        const drawDust = (scrollX: number, sizeScale: number, spacing: number, h: number, color: string) => {
-          ctx.save(); ctx.fillStyle = color;
-          const baseY = VIEWPORT_HEIGHT - h * 0.8;
-          const count = Math.ceil(VIEWPORT_WIDTH / spacing) + 2;
-          const offset = ((scrollX % spacing) + spacing) % spacing;
-          for (let i = 0; i < count; i++) {
-            const x = i * spacing - offset + cameraX.current;
-            const w = spacing * (0.3 + 0.4 * Math.abs(Math.sin(i * 1.7)));
-            ctx.beginPath();
-            ctx.ellipse(x, baseY, w * sizeScale * 40, h, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        };
-
-        // Draw parallax dust ridges
-        drawDust(cameraX.current * 0.08, 0.06, 80,  16, 'rgba(200,150,120,.09)');
-        drawDust(cameraX.current * 0.18, 0.10, 50,  11, 'rgba(190,140,110,.07)');
-        drawDust(cameraX.current * 0.35, 0.14, 30,   8, 'rgba(180,130,100,.06)');
-
-        // Draw camera grid lines
-        ctx.save();
-        ctx.strokeStyle = 'rgba(150,130,180,.12)'; ctx.lineWidth = 1;
-        ctx.beginPath();
-        const offX = cameraX.current % 40;
-        for (let x = -offX + cameraX.current; x <= cameraX.current + VIEWPORT_WIDTH; x += 40) {
-          ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, VIEWPORT_HEIGHT);
+        const lvl = LEVELS[lvlIdx - 1];
+        if (lvl) {
+          currentTheme = lvl.theme;
         }
-        for (let y = 0; y <= VIEWPORT_HEIGHT; y += 40) {
-          ctx.moveTo(cameraX.current, y + 0.5); ctx.lineTo(cameraX.current + VIEWPORT_WIDTH, y + 0.5);
-        }
-        ctx.stroke(); ctx.restore();
-
-      } else {
-        // Sandbox background
-        ctx.fillStyle = '#c8c5e0';
-        ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-        
-        ctx.save();
-        ctx.strokeStyle = 'rgba(150,130,180,.12)'; ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = 0; x <= VIEWPORT_WIDTH; x += 40) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, VIEWPORT_HEIGHT); }
-        for (let y = 0; y <= VIEWPORT_HEIGHT; y += 40) { ctx.moveTo(0, y + 0.5); ctx.lineTo(VIEWPORT_WIDTH, y + 0.5); }
-        ctx.stroke(); ctx.restore();
       }
 
-      // --- Draw Platforms with index.html Dark Hatching Style ---
+      const bgGrad = ctx.createLinearGradient(0, 0, LEVEL_WIDTH, VIEWPORT_HEIGHT);
+      bgGrad.addColorStop(0, currentTheme.bgGradient[0]); 
+      bgGrad.addColorStop(1, currentTheme.bgGradient[1]);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, LEVEL_WIDTH, VIEWPORT_HEIGHT);
+
+      // Draw camera grid lines
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.04)'; 
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= LEVEL_WIDTH; x += 40) {
+        ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, VIEWPORT_HEIGHT);
+      }
+      for (let y = 0; y <= VIEWPORT_HEIGHT; y += 40) {
+        ctx.moveTo(0, y + 0.5); ctx.lineTo(LEVEL_WIDTH, y + 0.5);
+      }
+      ctx.stroke(); 
+      ctx.restore();
+
+      // --- Draw Platforms with Hatching Style ---
       const drawHatchedPlatform = (plat: Platform) => {
         if (plat.isCollapsed) return;
 
-        // Base dark border fill
-        ctx.fillStyle = '#1c1a30';
+        ctx.fillStyle = '#000000';
         ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
 
-        // Inner dark purple core
-        ctx.fillStyle = '#222040';
+        ctx.fillStyle = plat.color;
         ctx.fillRect(plat.x + 4, plat.y + 4, plat.width - 8, plat.height - 8);
 
         // Hatching lines inside core
@@ -699,116 +911,84 @@ export default function BounceBotGame() {
         ctx.beginPath();
         ctx.rect(plat.x + 4, plat.y + 4, plat.width - 8, plat.height - 8);
         ctx.clip();
-        ctx.strokeStyle = 'rgba(255,220,80,.05)';
-        ctx.lineWidth = 3;
-        for (let d = -40; d < plat.width + 40; d += 10) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 2;
+        for (let d = -40; d < plat.width + 40; d += 12) {
           ctx.beginPath();
           ctx.moveTo(plat.x + 4 + d, plat.y + 4);
-          ctx.lineTo(plat.x + 4 + d + 40, plat.y + 4 + 40);
+          ctx.lineTo(plat.x + 4 + d + 30, plat.y + 4 + 30);
           ctx.stroke();
         }
         ctx.restore();
 
         // Stroke border
-        ctx.strokeStyle = 'rgba(245,220,70,.18)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1.5;
         ctx.strokeRect(plat.x + 0.5, plat.y + 0.5, plat.width - 1, plat.height - 1);
 
-        // Gold glowing top cap
-        ctx.save();
-        ctx.shadowColor = '#f5e060';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = '#f5e060';
-        ctx.fillRect(plat.x, plat.y, plat.width, 3);
-        ctx.restore();
-
-        // Top glow fill
-        const tg = ctx.createLinearGradient(plat.x, plat.y + 3, plat.x, plat.y + 14);
-        tg.addColorStop(0, 'rgba(245,224,96,.12)');
-        tg.addColorStop(1, 'rgba(245,224,96,0)');
-        ctx.fillStyle = tg;
-        ctx.fillRect(plat.x, plat.y + 3, plat.width, 11);
+        // Highlight top cap
+        ctx.fillStyle = currentTheme.platformAccent;
+        ctx.fillRect(plat.x, plat.y, plat.width, 4);
       };
 
       platforms.current.forEach(drawHatchedPlatform);
 
-      // --- Draw Checkpoints (Chibi robot pylons) ---
-      if (gameState === 'PLAYING') {
-        checkpoints.current.forEach(cp => {
-          const reached = cp.reached;
-          
-          // Draw metallic pole
-          ctx.fillStyle = '#222040';
-          ctx.fillRect(cp.x - 3, cp.y - 40, 6, 40);
-          ctx.strokeStyle = 'rgba(245,220,70,.3)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cp.x - 3, cp.y - 40, 6, 40);
+      // --- Draw Custom Level 4 elements ---
+      if (gameState === 'PLAYING' && lvlIdx === 4) {
+        // Draw Dynamic Crushers
+        level4Crushers.current.forEach(c => {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(c.x, c.currentY, c.width, c.height);
 
-          // Draw base
-          ctx.fillStyle = '#fcd34d';
-          ctx.fillRect(cp.x - 15, cp.y - 10, 30, 10);
-          ctx.strokeRect(cp.x - 15, cp.y - 10, 30, 10);
+          ctx.fillStyle = '#7b0000';
+          ctx.fillRect(c.x + 4, c.currentY + 4, c.width - 8, c.height - 8);
 
-          // Glowing bulb
-          ctx.beginPath();
-          ctx.arc(cp.x, cp.y - 45, 10, 0, Math.PI * 2);
-          
-          const bulbGrad = ctx.createRadialGradient(cp.x, cp.y - 45, 2, cp.x, cp.y - 45, 10);
-          if (reached) {
-            bulbGrad.addColorStop(0, '#a8e6cf');
-            bulbGrad.addColorStop(1, '#2ecc71');
-            ctx.fillStyle = bulbGrad;
-            ctx.shadowColor = '#2ecc71';
-            ctx.shadowBlur = 10;
-          } else {
-            bulbGrad.addColorStop(0, '#ffaaa6');
-            bulbGrad.addColorStop(1, '#e74c3c');
-            ctx.fillStyle = bulbGrad;
+          ctx.fillStyle = '#ffc000';
+          for (let wy = c.currentY + 10; wy < c.currentY + c.height - 10; wy += 30) {
+            ctx.fillRect(c.x + 8, wy, c.width - 16, 8);
           }
-          ctx.fill();
-          ctx.strokeStyle = 'var(--border-comic)';
+          ctx.strokeStyle = '#000000';
           ctx.lineWidth = 3;
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-
-          // Tiny faces
-          ctx.fillStyle = 'var(--border-comic)';
-          ctx.beginPath();
-          ctx.arc(cp.x - 3, cp.y - 46, 1.5, 0, Math.PI * 2);
-          ctx.arc(cp.x + 3, cp.y - 46, 1.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(cp.x, cp.y - 44, 2, 0, Math.PI);
-          ctx.stroke();
+          ctx.strokeRect(c.x, c.currentY, c.width, c.height);
         });
+
+        // Visual alert for inversion zone (300 to 850)
+        ctx.fillStyle = 'rgba(255, 0, 0, 0.02)';
+        ctx.fillRect(300, 30, 550, 520);
+        ctx.strokeStyle = 'rgba(255, 0, 0, 0.15)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.strokeRect(300, 30, 550, 520);
+        ctx.setLineDash([]);
       }
 
-      // --- Draw Popup Wall ---
-      if (gameState === 'PLAYING' && popupWall.current.active) {
-        const wall = popupWall.current;
-        ctx.fillStyle = '#1c1a30';
-        ctx.fillRect(wall.x, wall.currentY, wall.width, wall.height);
-        
-        ctx.strokeStyle = 'rgba(245,220,70,.3)';
+      // --- Draw Custom Level 5 elements ---
+      if (gameState === 'PLAYING' && lvlIdx === 5) {
+        // Draw Button
+        ctx.fillStyle = isLevel5GateOpen.current ? '#22c55e' : '#ef4444';
+        ctx.fillRect(680, 380, 40, 20);
+        ctx.strokeStyle = '#000000';
         ctx.lineWidth = 3;
-        ctx.strokeRect(wall.x, wall.currentY, wall.width, wall.height);
+        ctx.strokeRect(680, 380, 40, 20);
 
-        // Warning lines
-        ctx.fillStyle = '#ffaa44';
-        for (let wy = wall.currentY + 10; wy < wall.currentY + wall.height - 10; wy += 25) {
-          ctx.beginPath();
-          ctx.moveTo(wall.x + 4, wy);
-          ctx.lineTo(wall.x + wall.width - 4, wy + 8);
-          ctx.lineTo(wall.x + wall.width - 4, wy + 14);
-          ctx.lineTo(wall.x + 4, wy + 6);
-          ctx.closePath();
-          ctx.fill();
+        // Draw laser gate if closed
+        if (!isLevel5GateOpen.current) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(940, 30, 40, 440);
+          ctx.fillStyle = '#4b5563';
+          ctx.fillRect(944, 34, 32, 432);
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(940, 30, 40, 440);
+          
+          ctx.fillStyle = '#ef4444';
+          for (let gy = 40; gy < 460; gy += 30) {
+            ctx.fillRect(946, gy, 28, 6);
+          }
         }
       }
 
-      // --- Draw Spikes (Alternating Red and White Candy Cones) ---
+      // --- Draw Spikes ---
       spikes.current.forEach(s => {
         const spikeCount = Math.floor(s.width / 20);
         const spikeW = s.width / spikeCount;
@@ -833,39 +1013,39 @@ export default function BounceBotGame() {
           }
           ctx.closePath();
 
-          ctx.fillStyle = (i % 2 === 0) ? '#ff4757' : '#ffffff';
+          ctx.fillStyle = '#ff4757';
           ctx.fill();
 
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 3.5;
           ctx.stroke();
         }
       });
 
-      // --- Draw Portals ---
+      // --- Draw Portals (Real vs Decoys) ---
       if (gameState === 'PLAYING') {
-        // Decoy portal
-        const dp = decoyPortal.current;
-        if (!dp.triggered) {
-          ctx.beginPath();
-          ctx.arc(dp.x, dp.y, dp.radius, 0, Math.PI * 2);
-          const decoyGrad = ctx.createRadialGradient(dp.x, dp.y, 5, dp.x, dp.y, dp.radius);
-          decoyGrad.addColorStop(0, '#fcd34d');
-          decoyGrad.addColorStop(1, '#ff6b6b');
-          ctx.fillStyle = decoyGrad;
-          ctx.fill();
-          ctx.strokeStyle = 'var(--border-comic)';
-          ctx.lineWidth = 4;
-          ctx.stroke();
-
-          ctx.strokeStyle = 'white';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(dp.x, dp.y, dp.radius - 8, p.propellerAngle, p.propellerAngle + Math.PI);
-          ctx.stroke();
+        if (lvlIdx === 5) {
+          decoyPortals.current.forEach(decoy => {
+            ctx.beginPath();
+            ctx.arc(decoy.x, decoy.y, decoy.radius, 0, Math.PI * 2);
+            const decoyGrad = ctx.createRadialGradient(decoy.x, decoy.y, 5, decoy.x, decoy.y, decoy.radius);
+            decoyGrad.addColorStop(0, '#fcd34d');
+            decoyGrad.addColorStop(1, '#ff6b6b');
+            ctx.fillStyle = decoyGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(decoy.x, decoy.y, decoy.radius - 8, p.propellerAngle, p.propellerAngle + Math.PI);
+            ctx.stroke();
+          });
         }
 
-        // Real Portal
+        // Draw Real Portal
         const rp = realPortal.current;
         ctx.beginPath();
         ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
@@ -875,12 +1055,12 @@ export default function BounceBotGame() {
         realGrad.addColorStop(1, '#1dd1a1');
         ctx.fillStyle = realGrad;
         ctx.fill();
-        ctx.strokeStyle = 'var(--border-comic)';
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 4;
         ctx.stroke();
 
-        ctx.strokeStyle = 'white';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(rp.x, rp.y, rp.radius - 8, -p.propellerAngle, -p.propellerAngle + Math.PI);
         ctx.stroke();
@@ -889,17 +1069,17 @@ export default function BounceBotGame() {
       // --- Draw Message Text Overlay ---
       if (messageText.current) {
         const msg = messageText.current;
-        ctx.fillStyle = 'white';
-        ctx.font = `bold 14px var(--font-cartoon)`;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px var(--font-cartoon)';
         const textWidth = ctx.measureText(msg.text).width;
         
-        ctx.fillStyle = 'white';
-        ctx.fillRect(msg.x - 10, msg.y - 25, textWidth + 20, 35);
-        ctx.strokeStyle = 'var(--border-comic)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(msg.x - 10, msg.y - 25, textWidth + 20, 35);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(msg.x - 12, msg.y - 25, textWidth + 24, 34);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(msg.x - 12, msg.y - 25, textWidth + 24, 34);
 
-        ctx.fillStyle = 'var(--border-comic)';
+        ctx.fillStyle = '#000000';
         ctx.fillText(msg.text, msg.x, msg.y);
 
         msg.duration -= 1;
@@ -919,117 +1099,150 @@ export default function BounceBotGame() {
         ctx.restore();
       });
 
-      // --- Draw Chibi Drone Ball (Large eye, pink cheeks, tiny propellers) ---
+      // --- Draw Robotic Yellow Drone Sprite (Enlarged) ---
       ctx.save();
       ctx.translate(p.x, p.y);
 
       p.angle = p.vx * 0.04;
       ctx.rotate(p.angle);
 
-      // Arms
-      ctx.strokeStyle = 'var(--border-comic)';
+      // 1. Steel Propeller Support Bars
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.moveTo(-24, -6);
-      ctx.lineTo(24, -6);
+      ctx.moveTo(-30, -8);
+      ctx.lineTo(30, -8);
       ctx.stroke();
 
-      // Propellers
+      // 2. Brass Gear Rotors (Left & Right)
+      // Left Gear
       ctx.save();
-      ctx.translate(-24, -10);
+      ctx.translate(-30, -12);
       ctx.rotate(p.propellerAngle);
-      ctx.strokeStyle = 'var(--border-comic)';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#d9aa12'; // Nostalgic brass gear
       ctx.beginPath();
-      ctx.moveTo(-12, 0);
-      ctx.lineTo(12, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#747d8c';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        ctx.lineTo(Math.cos(angle) * 12, Math.sin(angle) * 12);
+        ctx.lineTo(Math.cos(angle + 0.2) * 8, Math.sin(angle + 0.2) * 8);
+      }
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
 
+      // Right Gear
       ctx.save();
-      ctx.translate(24, -10);
+      ctx.translate(30, -12);
       ctx.rotate(-p.propellerAngle);
-      ctx.strokeStyle = 'var(--border-comic)';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 3.5;
+      ctx.fillStyle = '#d9aa12';
       ctx.beginPath();
-      ctx.moveTo(-12, 0);
-      ctx.lineTo(12, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#747d8c';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        ctx.lineTo(Math.cos(angle) * 12, Math.sin(angle) * 12);
+        ctx.lineTo(Math.cos(angle + 0.2) * 8, Math.sin(angle + 0.2) * 8);
+      }
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
 
-      // Visor Face (Glossy chibi visor)
-      ctx.fillStyle = '#ffffff';
+      // 3. Side thruster nozzles
+      ctx.fillStyle = '#4b5563';
+      ctx.fillRect(-p.radius - 4, 4, 6, 8);
+      ctx.strokeRect(-p.radius - 4, 4, 6, 8);
+      ctx.fillRect(p.radius - 2, 4, 6, 8);
+      ctx.strokeRect(p.radius - 2, 4, 6, 8);
+
+      // 4. Yellow Armored Casing
+      ctx.fillStyle = '#ffde03'; 
       ctx.beginPath();
       ctx.arc(0, 4, p.radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'var(--border-comic)';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Blushing Cheeks
-      ctx.fillStyle = '#ff8787';
+      // Panel Lines
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(-8, 8, 3.5, 0, Math.PI * 2);
-      ctx.arc(8, 8, 3.5, 0, Math.PI * 2);
+      ctx.moveTo(-p.radius + 2, 2);
+      ctx.lineTo(p.radius - 2, 2);
+      ctx.stroke();
+
+      // Rivet points
+      ctx.fillStyle = '#374151';
+      const rivetAngles = [Math.PI/6, Math.PI/3, 2*Math.PI/3, 5*Math.PI/6, 7*Math.PI/6, 4*Math.PI/3, 5*Math.PI/3, 11*Math.PI/6];
+      rivetAngles.forEach(ang => {
+        const rx = Math.cos(ang) * (p.radius - 4);
+        const ry = Math.sin(ang) * (p.radius - 4) + 4;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 5. Glossy Cyber Visor (Black Box + Neon Cyan Glare sweep)
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.roundRect(-14, -5, 28, 12, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const sweep = Math.sin(Date.now() / 300) * 8;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(sweep - 3, -3, 6, 8);
+
+      // 6. Blushing mechanical indicators
+      ctx.fillStyle = 'rgba(255, 99, 132, 0.4)';
+      ctx.beginPath();
+      ctx.arc(-7, 6, 3, 0, Math.PI * 2);
+      ctx.arc(7, 6, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Shiny reflection
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      // 7. Little top Antenna
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(-5, -2, 5, 3, Math.PI / 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Googly Eyes
-      ctx.fillStyle = 'var(--border-comic)';
-      let eyeOffset = 0;
-      if (p.vy < -2) eyeOffset = -2;
-      else if (p.vy > 2) eyeOffset = 2;
-
+      ctx.moveTo(0, -p.radius + 4);
+      ctx.lineTo(0, -p.radius - 4);
+      ctx.stroke();
+      
+      const lightOn = Math.floor(Date.now() / 250) % 2 === 0;
+      ctx.fillStyle = lightOn ? '#22c55e' : '#ef4444';
       ctx.beginPath();
-      ctx.arc(-5, 4 + eyeOffset, 3.5, 0, Math.PI * 2);
-      ctx.arc(5, 4 + eyeOffset, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // LED Light
-      const lightOn = Math.floor(Date.now() / 200) % 2 === 0;
-      ctx.fillStyle = lightOn ? '#2ed573' : '#ff4757';
-      if (!p.isGrounded && p.vy > 6) ctx.fillStyle = '#ffa502';
-      ctx.beginPath();
-      ctx.arc(0, -6, 4.5, 0, Math.PI * 2);
+      ctx.arc(0, -p.radius - 6, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.restore();
-      ctx.restore();
+      ctx.restore(); // Restore camera scroll translation
 
+      // Draw sandbox information static HUD
       if (gameState === 'SANDBOX') {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.fillRect(10, 30, 260, 100);
-        ctx.strokeStyle = 'var(--border-comic)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(15, 35, 250, 95);
+        ctx.strokeStyle = '#000000';
         ctx.lineWidth = 3;
-        ctx.strokeRect(10, 30, 260, 100);
+        ctx.strokeRect(15, 35, 250, 95);
 
-        ctx.fillStyle = 'var(--border-comic)';
+        ctx.fillStyle = '#000000';
         ctx.font = '9px var(--font-pixel)';
-        ctx.fillText("SANDBOX ROOM: PRACTICE AREA", 20, 50);
+        ctx.fillText("SANDBOX PRACTICE ROOM", 25, 55);
         
-        ctx.font = '9px var(--font-cartoon)';
-        ctx.fillStyle = 'var(--border-comic)';
-        ctx.fillText("PLAYER 1: 'A' & 'D' (Steer)", 20, 75);
-        ctx.fillText("PLAYER 2: 'J' & 'L' (Thrust)", 20, 95);
-        ctx.fillText("          Or Arrow keys Up/Down", 20, 110);
+        ctx.font = '10px var(--font-cartoon)';
+        ctx.fillText("PLAYER 1: A / D keys (Steer Left/Right)", 25, 80);
+        ctx.fillText("PLAYER 2: I / K keys (Thrust Up/Down)", 25, 105);
       }
     };
 
-    const loop = (timestamp: number) => {
+    const loop = () => {
       if (!gameRunning.current) return;
       
       const now = Date.now();
@@ -1037,7 +1250,14 @@ export default function BounceBotGame() {
       lastTime.current = now;
 
       if (gameState === 'PLAYING') {
-        timerRef.current += elapsed;
+        timerRef.current -= elapsed;
+        if (timerRef.current <= 0) {
+          timerRef.current = 0;
+          setTimer(0);
+          gameRunning.current = false;
+          handleGameOver(false);
+          return;
+        }
         setTimer(timerRef.current);
       }
 
@@ -1054,35 +1274,51 @@ export default function BounceBotGame() {
     };
   }, [gameState]);
 
-  // Handle Game Win Auto score post
-  const handleGameWin = async () => {
+  // Handle Game Over or Win
+  const handleGameOver = async (isVictory: boolean) => {
     setGameState('FINISHED');
-    const scoreVal = parseFloat(timerRef.current.toFixed(2));
-    const combinedName = `${playerName1.trim()} & ${playerName2.trim()}`;
+    const finalLvl = currentLevelRef.current;
+    
+    const levelsCompleted = isVictory ? 5 : finalLvl - 1;
+    const timeTaken = 140.0 - timerRef.current;
+    const timeVal = parseFloat(timeTaken.toFixed(2));
+    
+    // Combined names
+    const rawNames = `${playerName1.trim()} & ${playerName2.trim()}`;
+    const combinedName = isVictory ? rawNames : `${rawNames} - L${finalLvl}`;
 
     try {
-      const response = await fetch('/api/scores', {
+      await fetch('/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           game: 'bouncebot',
           name: combinedName,
-          time: scoreVal,
+          time: timeVal,
           deaths: deathsRef.current
         }),
       });
 
-      if (response.ok) {
-        const apiScores = await (await fetch('/api/scores')).json();
-        const rankIndex = apiScores.bouncebot.findIndex(
-          (s: any) => s.name === combinedName.toUpperCase() && s.time === scoreVal && s.deaths === deathsRef.current
-        );
-        setRank(rankIndex !== -1 ? rankIndex + 1 : null);
-        setIsSubmitted(true);
-      }
+      // Retrieve updated ranking position
+      const apiScores = await (await fetch('/api/scores')).json();
+      const rankIndex = apiScores.bouncebot.findIndex(
+        (s: any) => s.name === combinedName.toUpperCase() && s.time === timeVal && s.deaths === deathsRef.current
+      );
+      setRank(rankIndex !== -1 ? rankIndex + 1 : null);
+      setIsSubmitted(true);
     } catch (err) {
-      console.error("Error auto-submitting score:", err);
+      console.error("Error posting score:", err);
     }
+  };
+
+  // Get current game score
+  const getScore = () => {
+    const isVictory = currentLevel === 5 && gameState === 'FINISHED';
+    const completed = isVictory ? 5 : currentLevel - 1;
+    if (isVictory) {
+      return completed * 1000 + Math.floor(timer * 50);
+    }
+    return completed * 1000;
   };
 
   return (
@@ -1097,28 +1333,39 @@ export default function BounceBotGame() {
       <div className={styles.gameWrapper}>
         <div className={styles.titleArea}>
           <h1 className={`${styles.gameTitle} text-pop`}>bouncebot</h1>
-          <div className={styles.gameSubtitle}>Co-Op Chibi-Rage Adventure</div>
+          
         </div>
 
-        {/* HUD Bar */}
-        <div className={styles.hud}>
-          <div className={styles.hudItem}>
-            <span>TIMER:</span>
-            <span className={styles.hudValue}>{timer.toFixed(2)}s</span>
-          </div>
-          <div className={styles.hudItem} style={{ color: 'var(--robot-red)' }}>
-            <span>DEATHS:</span>
-            <span className={styles.hudValue} style={{ color: 'var(--robot-red)' }}>{deaths}</span>
-          </div>
-          <div className={styles.hudItem}>
-            <span>PLAYERS:</span>
-            <span className={styles.hudValue} style={{ color: 'var(--comic-blue-dark)', fontSize: '0.8rem' }}>
-              {playerName1 && playerName2 ? `${playerName1} & ${playerName2}` : 'LOBBY'}
-            </span>
-          </div>
-        </div>
+        {/* HUD Area */}
+        {gameState === 'PLAYING' && (
+          <>
+            {/* Marvel Comic-Style Timer Starburst Badge */}
+            <div className={`${styles.comicTimer} ${timer < 30 ? styles.timerWarning : ''}`}>
+              <div className={styles.comicTimerLabel}>TIME LEFT</div>
+              <div className={styles.comicTimerValue}>{timer.toFixed(2)}s</div>
+            </div>
 
-        {/* Game Screen Container */}
+            {/* Standard HUD Panels */}
+            <div className={styles.hud}>
+              <div className={styles.hudItem}>
+                <span>LEVEL:</span>
+                <span className={styles.hudValue}>{currentLevel}/5</span>
+              </div>
+              <div className={styles.hudItem}>
+                <span>DEATHS:</span>
+                <span className={styles.hudValue} style={{ color: '#ef4444' }}>{deaths}</span>
+              </div>
+              <div className={styles.hudItem}>
+                <span>PILOTS:</span>
+                <span className={styles.hudValue} style={{ color: '#1d4ed8', fontSize: '0.8rem' }}>
+                  {playerName1} + {playerName2}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Game Canvas */}
         <div className={styles.canvasContainer}>
           <canvas
             ref={canvasRef}
@@ -1130,86 +1377,102 @@ export default function BounceBotGame() {
           {/* Lobby Screen */}
           {gameState === 'SANDBOX' && (
             <div className={styles.overlay}>
-              <h2 className={styles.overlayTitle}>TEST CONTROLS & ENTER NAMES</h2>
               
               <form 
                 onSubmit={(e) => { e.preventDefault(); startRealGame(); }}
                 className={styles.scoreForm}
-                style={{ background: 'transparent', border: 'none', padding: 0, boxShadow: 'none', gap: '15px' }}
               >
-                <div style={{ display: 'flex', gap: '20px', width: '100%', maxWidth: '600px' }}>
-                  <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={{ fontSize: '0.85rem', color: 'var(--comic-blue-dark)', fontWeight: 'bold' }}>P1 NAME (A & D):</label>
+                <div className={styles.inputGroup}>
+                  <div className={styles.inputField}>
+                    <label className={styles.inputLabel}>PLAYER 1 NAME (STEER):</label>
                     <input
                       type="text"
-                      placeholder="PLAYER 1"
+                      placeholder="P1"
                       value={playerName1}
-                      onChange={(e) => setPlayerName1(e.target.value.substring(0, 10).toUpperCase())}
+                      onChange={(e) => setPlayerName1(e.target.value.substring(0, 8).toUpperCase())}
                       className={styles.inputName}
-                      style={{ fontSize: '0.9rem', padding: '10px' }}
                       required
                     />
                   </div>
 
-                  <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <label style={{ fontSize: '0.85rem', color: 'var(--pixel-pink)', fontWeight: 'bold' }}>P2 NAME (J & L):</label>
+                  <div className={styles.inputField}>
+                    <label className={styles.inputLabel} style={{ color: '#9b30ff' }}>PLAYER 2 NAME (THRUST):</label>
                     <input
                       type="text"
-                      placeholder="PLAYER 2"
+                      placeholder="P2"
                       value={playerName2}
-                      onChange={(e) => setPlayerName2(e.target.value.substring(0, 10).toUpperCase())}
+                      onChange={(e) => setPlayerName2(e.target.value.substring(0, 8).toUpperCase())}
                       className={styles.inputName}
-                      style={{ fontSize: '0.9rem', padding: '10px' }}
                       required
                     />
                   </div>
                 </div>
 
-                <div className={styles.controlGuide} style={{ marginTop: '10px', marginBottom: '15px' }}>
-                  <div className={`${styles.controlCard} ${styles.playerColor1}`} style={{ padding: '12px' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--comic-blue-dark)', fontWeight: 'bold' }}>P1 controls horizontal flight</span>
-                    <div className={styles.keyContainer} style={{ marginTop: '6px' }}><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>A</div><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>D</div></div>
+                <div className={styles.controlGuide}>
+                  <div className={`${styles.controlCard} ${styles.playerColor1}`}>
+                    <span className={styles.controlTitle}>P1 controls Horizontal</span>
+                    <div className={styles.keyContainer}>
+                      <div className={styles.keyCap}>A</div>
+                      <div className={styles.keyCap}>D</div>
+                    </div>
                   </div>
-                  <div className={`${styles.controlCard} ${styles.playerColor2}`} style={{ padding: '12px' }}>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--pixel-pink)', fontWeight: 'bold' }}>P2 controls vertical flight</span>
-                    <div className={styles.keyContainer} style={{ marginTop: '6px' }}><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>J</div><div className={styles.keyCap} style={{ fontSize: '0.6rem', padding: '4px 8px' }}>L</div></div>
+                  <div className={`${styles.controlCard} ${styles.playerColor2}`}>
+                    <span className={styles.controlTitle}>P2 controls Vertical</span>
+                    <div className={styles.keyContainer}>
+                      <div className={styles.keyCap}>I</div>
+                      <div className={styles.keyCap}>K</div>
+                    </div>
                   </div>
                 </div>
 
-                <button type="submit" className={styles.startButton} style={{ width: '100%', maxWidth: '300px' }}>
-                  LAUNCH LEVEL
+                <button type="submit" className={styles.startButton}>
+                  LAUNCH LEVEL 1
                 </button>
               </form>
             </div>
           )}
 
-          {/* Victory Overlay */}
+          {/* Game Over / Victory Overlay */}
           {gameState === 'FINISHED' && (
             <div className={styles.overlay}>
               <div className={styles.scoreForm}>
-                <h2 className={styles.overlayTitle} style={{ color: 'var(--pixel-grass)' }}>MISSION COMPLETE!</h2>
-                <p style={{ color: 'var(--border-comic)', fontWeight: 'bold', fontSize: '1rem', marginBottom: '10px' }}>
-                  Congratulations <span style={{ color: 'var(--comic-blue-dark)' }}>{playerName1}</span> & <span style={{ color: 'var(--pixel-pink)' }}>{playerName2}</span>!
+                {currentLevel === 5 && timer > 0 ? (
+                  <h2 className={styles.overlayTitle} style={{ color: '#22c55e' }}>MISSION SECURED</h2>
+                ) : (
+                  <h2 className={styles.overlayTitle} style={{ color: '#ef4444' }}>DRONE DESTROYED</h2>
+                )}
+                
+                <p className={styles.resultsName}>
+                  COMMANDERS: {playerName1} & {playerName2}
                 </p>
-                <div style={{ display: 'flex', justifyContent: 'space-around', margin: '5px 0', fontFamily: 'var(--font-pixel)', fontSize: '0.8rem', color: 'var(--border-comic)' }}>
-                  <div>TIME: <span style={{ color: 'var(--comic-yellow-dark)' }}>{timer.toFixed(2)}s</span></div>
-                  <div>DEATHS: <span style={{ color: 'var(--robot-red)' }}>{deaths}</span></div>
+
+                <div className={styles.resultsGrid}>
+                  <div className={styles.resultsItem}>
+                    <div>LEVELS REACHED</div>
+                    <div className={styles.resultsVal}>{currentLevel}/5</div>
+                  </div>
+                  <div className={styles.resultsItem}>
+                    <div>DEATHS</div>
+                    <div className={styles.resultsVal} style={{ color: '#ef4444' }}>{deaths}</div>
+                  </div>
+                  <div className={styles.resultsItem}>
+                    <div>TOTAL SCORE</div>
+                    <div className={styles.resultsVal} style={{ color: '#eab308' }}>{getScore()} PTS</div>
+                  </div>
                 </div>
 
                 {isSubmitted && rank !== null && (
-                  <div style={{ background: 'rgba(46, 204, 113, 0.15)', border: '3px solid var(--pixel-grass)', padding: '10px', borderRadius: '10px', margin: '10px 0' }}>
-                    <span style={{ fontFamily: 'var(--font-pixel)', color: 'var(--border-comic)', fontSize: '0.85rem' }}>
-                      GLOBAL RANKING: #{rank}
-                    </span>
+                  <div className={styles.rankBadge}>
+                    GLOBAL LEADERBOARD STANDING: #{rank}
                   </div>
                 )}
                 
-                <div style={{ display: 'flex', gap: '15px', justifyContent: 'center', marginTop: '15px' }}>
-                  <button onClick={startRealGame} className={styles.startButton} style={{ background: 'var(--comic-blue)', fontSize: '0.85rem', padding: '10px 20px' }}>
+                <div className={styles.btnRow}>
+                  <button onClick={startRealGame} className={styles.startButton} style={{ fontSize: '0.9rem', padding: '10px 20px' }}>
                     PLAY AGAIN
                   </button>
-                  <Link href="/" className={styles.startButton} onClick={() => SoundFX.playSelect()} style={{ background: '#e2e8f0', display: 'flex', alignItems: 'center', fontSize: '0.85rem', padding: '10px 20px' }}>
-                    BACK TO HUB
+                  <Link href="/" className={styles.startButton} onClick={() => SoundFX.playSelect()} style={{ background: '#f1f5f9', fontSize: '0.9rem', padding: '10px 20px' }}>
+                    EXIT TO HUB
                   </Link>
                 </div>
               </div>
