@@ -14,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="crt-screen">
+    <html lang="en" suppressHydrationWarning>
+      <body className="crt-screen" suppressHydrationWarning>
         <AudioToggle />
         <FullscreenHandler />
         {children}
